@@ -38,7 +38,9 @@ The app is a Google Apps Script web app, the same kind of project as the old pho
 
 A separate website, for example GitHub Pages, would need a public address to ask for the spreadsheet. This repo is public, so a password in the page would be visible, and an open web address would hand the books to anyone who opened it. Keeping the page and the data inside Apps Script avoids that.
 
-The spreadsheet scope is read-only. Another bot owns the books. Drive access is broader because the photo folders already exist, and the app has to create a new folder inside them. The recent-send list is stored in the script, not in the sheet.
+Google’s `SpreadsheetApp` will not open a file with the read-only spreadsheets scope, so the manifest asks for the full spreadsheets permission. The consent screen describes that as seeing, editing, creating, and deleting spreadsheets. The code only reads WW Bookkeeping: it loads cell values and the text you see in the cells. It does not write, edit, delete, or format any cell. Another bot owns the books.
+
+Drive access is the full Drive permission because the photo folders already exist, and the app has to create a new folder inside them. The recent-send list and the folder IDs are stored in the script, not in the sheet.
 
 Folder IDs and the spreadsheet ID are Script properties. They are typed in once in the Apps Script settings and are not written into the code.
 
@@ -66,10 +68,13 @@ You can replace the old WW Photo Upload project so you keep one app. Before you 
    | `BONUS_PER_FIVE_GBP` | Optional. Leave this out to use 50. |
    | `BONUS_EVERY_N` | Optional. Leave this out to use 5. |
 
-5. At the top of the editor, choose the function **authorise** and press **Run**. Google will ask for permission. Allow it. The permissions look wide because Google describes them in general terms:
-   - See spreadsheets. The app can only read. It cannot edit WW Bookkeeping.
-   - See, edit, create, and delete Drive files. This is what lets it create the photo folder inside the to-post folders you already have.
-   - See your email address. Used only if `OWNER_EMAIL` is set, so the books are not shown to a different signed-in account.
+5. At the top of the editor, choose the function **authorise** and press **Run**. Google will ask for permission. Allow it. The prompts use Google’s own wording:
+   - See, edit, create, and delete all your Google Sheets spreadsheets. `SpreadsheetApp` needs this even to open the file. Wearwhile only reads WW Bookkeeping.
+   - See, edit, create, and delete all of your Google Drive files. This creates the photo folder inside the to-post folders you already have.
+   - See your primary Google Account email address. Used when `OWNER_EMAIL` is set, so the books are not shown to a different signed-in account.
+   - View and manage data associated with the application. This is the recent-send list and the script properties, stored in the script rather than in the sheet.
+If **authorise** already failed saying the read-only spreadsheets permission is not sufficient, the manifest in the editor is the old one. Replace `appsscript.json` with the file from this repo, save, and run **authorise** again.
+
 6. Open **Executions** or the execution log. You want the line **Authorisation looks good.** It also names the sheet and the two folders, so you can check they are the right ones. It lists any bookkeeping tab it cannot see.
 7. Click **Deploy**, then **New deployment**. Click the gear and choose **Web app**.
    - Description: Wearwhile

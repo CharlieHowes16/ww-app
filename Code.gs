@@ -4,6 +4,10 @@
  * Photos are filed into Google Drive for the listing bots. This app does not
  * post to eBay, Depop, or Vinted, and it never edits WW Bookkeeping.
  *
+ * SpreadsheetApp.openById requires the full spreadsheets scope. The read-only
+ * scope is rejected even for a read. This file only calls getSheetByName,
+ * getRange, getValues, and getDisplayValues. It does not write cells.
+ *
  * Deploy: execute as me, access only myself.
  * Folder and spreadsheet IDs live in Script properties, not in this file.
  * Matching, folder names, and column finding live in Logic.gs.
@@ -45,6 +49,7 @@ function doGet() {
 /**
  * Run once from the editor (select authorise, then Run) to grant access.
  * It only reads the sheet and the two to-post folders. It does not create anything.
+ * Opening the sheet needs the full spreadsheets scope; see appsscript.json.
  */
 function authorise() {
   var cfg = config_();
@@ -587,6 +592,7 @@ function gate_() {
 
 function openSpreadsheet_(id) {
   try {
+    // Full spreadsheets scope is required here. Do not add sheet write calls.
     return SpreadsheetApp.openById(id);
   } catch (err) {
     Logger.log(err && err.message ? err.message : err);
