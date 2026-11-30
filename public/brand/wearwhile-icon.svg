@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Wearwhile">
+  <rect width="512" height="512" fill="#1c2430"/>
+  <g>
+    <polygon points="51.4,121.8 95.4,315.8 128.6,308.2 84.6,114.2" fill="#f8fafc"/>
+    <polygon points="128.2,317.2 172.2,181.2 139.8,170.8 95.8,306.8" fill="#f8fafc"/>
+    <polygon points="139.8,181.2 183.8,317.2 216.2,306.8 172.2,170.8" fill="#f8fafc"/>
+    <polygon points="216.6,315.8 260.6,121.8 227.4,114.2 183.4,308.2" fill="#f8fafc"/>
+    <circle cx="68.0" cy="118.0" r="17.0" fill="#f8fafc"/>
+    <circle cx="112.0" cy="312.0" r="17.0" fill="#f8fafc"/>
+    <circle cx="156.0" cy="176.0" r="17.0" fill="#f8fafc"/>
+    <circle cx="200.0" cy="312.0" r="17.0" fill="#f8fafc"/>
+    <circle cx="244.0" cy="118.0" r="17.0" fill="#f8fafc"/>
+    <polygon points="251.4,121.8 295.4,315.8 328.6,308.2 284.6,114.2" fill="#8fd0c6"/>
+    <polygon points="328.2,317.2 372.2,181.2 339.8,170.8 295.8,306.8" fill="#8fd0c6"/>
+    <polygon points="339.8,181.2 383.8,317.2 416.2,306.8 372.2,170.8" fill="#8fd0c6"/>
+    <polygon points="416.6,315.8 460.6,121.8 427.4,114.2 383.4,308.2" fill="#8fd0c6"/>
+    <circle cx="268.0" cy="118.0" r="17.0" fill="#8fd0c6"/>
+    <circle cx="312.0" cy="312.0" r="17.0" fill="#8fd0c6"/>
+    <circle cx="356.0" cy="176.0" r="17.0" fill="#8fd0c6"/>
+    <circle cx="400.0" cy="312.0" r="17.0" fill="#8fd0c6"/>
+    <circle cx="444.0" cy="118.0" r="17.0" fill="#8fd0c6"/>
+  </g>
+  <text x="78" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">W</text><text x="118" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">E</text><text x="158" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">A</text><text x="198" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">R</text><text x="238" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">W</text><text x="278" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">H</text><text x="318" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">I</text><text x="358" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">L</text><text x="398" y="412" fill="#f8fafc" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">E</text>
+</svg>
