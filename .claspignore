@@ -1,0 +1,14 @@
+node_modules/**
+test/**
+ui/**
+demo/**
+docs/**
+scripts/**
+icons/**
+package.json
+package-lock.json
+README.md
+.gitignore
+.clasp.json.example
+**/*.md
+**/*.png

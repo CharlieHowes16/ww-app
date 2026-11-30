@@ -1,0 +1,119 @@
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">WW</span>
+      <div>
+        <strong>Wearwhile</strong>
+        <span>Charlie Howes</span>
+      </div>
+    </div>
+    <nav id="sideNav" aria-label="Sections"></nav>
+    <p class="side-note">The spreadsheet is read-only. Photo upload still files each pair into the to-post folders.</p>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="top-copy">
+        <p class="eyebrow" id="eyebrow">Wearwhile</p>
+        <h1 id="pageTitle">Overview</h1>
+        <p class="when" id="when"></p>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="samplePill" hidden>Sample data</span>
+        <button type="button" class="btn" id="reload">Refresh</button>
+      </div>
+    </header>
+    <p id="demoNote" class="sample-banner" hidden>Sample figures for this preview. They are not the WW Bookkeeping sheet. Sending photos is off.</p>
+    <div class="content" id="content"></div>
+    <div class="content" id="uploadMount" hidden>
+      <div class="upload-form">
+        <p class="hint">Files each pair into the to-post folders. Does not post the listing, and does not change the spreadsheet.</p>
+        <p id="banner" class="banner" hidden></p>
+        <form id="form" autocomplete="off">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" name="title" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Northline Court White">
+          </div>
+          <div class="field">
+            <label for="price">Price (GBP)</label>
+            <div class="money">
+              <span aria-hidden="true">£</span>
+              <input id="price" name="price" inputmode="decimal" autocomplete="off" placeholder="Amount">
+            </div>
+          </div>
+          <div class="field">
+            <label for="size">Shoe size</label>
+            <select id="size" name="size"><option value="">Choose UK size</option></select>
+          </div>
+          <div class="field">
+            <label for="gender">Men's / Women's</label>
+            <select id="gender" name="gender"><option value="">Choose</option></select>
+          </div>
+          <div class="field">
+            <div class="match-head">
+              <label id="matchLabel">Match stock item</label>
+              <button type="button" class="text-button" id="refreshStock">Refresh</button>
+            </div>
+            <p class="hint" id="matchHint">Sold rows stay off this list. Pick the row yourself. Photos are not matched on their own.</p>
+            <div id="selectedBar" class="selected-bar" hidden></div>
+            <div id="matches" role="listbox" aria-labelledby="matchLabel"></div>
+          </div>
+          <div class="sku" id="skuBox" aria-live="polite">
+            <span>SKU from the sheet</span>
+            <strong id="skuValue">Pick a stock row</strong>
+          </div>
+          <p id="skuWarn" class="warn" hidden>No SKU in the sheet yet. The folder name will leave the SKU out.</p>
+          <div class="field">
+            <label for="condition">Condition</label>
+            <select id="condition" name="condition"><option value="">Choose condition</option></select>
+          </div>
+          <div class="field">
+            <label for="conditionNote">Condition note (optional)</label>
+            <textarea id="conditionNote" name="conditionNote" rows="2" placeholder="Scuffs, box, insoles"></textarea>
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category"><option value="">Choose category</option></select>
+          </div>
+          <fieldset>
+            <legend>Post on</legend>
+            <div class="platforms">
+              <label class="chip"><input type="checkbox" name="platform" value="eBay"> eBay</label>
+              <label class="chip"><input type="checkbox" name="platform" value="Depop"> Depop</label>
+              <label class="chip"><input type="checkbox" name="platform" value="Vinted"> Vinted</label>
+            </div>
+            <p class="hint" id="plan">Tick at least one. eBay and Depop share one Drive folder. Vinted has its own.</p>
+            <p class="hint">eBay is not being posted to yet. The tick still files the photos in the shared eBay and Depop folder.</p>
+          </fieldset>
+          <div class="field">
+            <label for="botNote">Note for bot (optional)</label>
+            <textarea id="botNote" name="botNote" rows="2" placeholder="Anything the listing bot should know"></textarea>
+          </div>
+          <div class="field">
+            <label for="file">Photos</label>
+            <label class="add-photos">
+              <input id="file" type="file" accept="image/*" multiple>
+              <span>Add photos</span>
+            </label>
+            <div id="photoList"></div>
+            <p class="hint" id="photoMeta">No photos yet. Camera or photo library. They are resized on this phone before upload.</p>
+          </div>
+          <div class="submit-wrap" id="submitWrap">
+            <div id="progress" class="progress" hidden>
+              <div class="progress-track" id="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <p id="progressText"></p>
+            </div>
+            <button type="button" class="btn-primary" id="send">Send and clear</button>
+          </div>
+        </form>
+        <section class="recent-block" aria-labelledby="recentHeading">
+          <h2 id="recentHeading">Last sent</h2>
+          <p class="hint">UK time. The last 20 stay in this app, not in the bookkeeping sheet.</p>
+          <div id="recent"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Mobile"></nav>
+</div>

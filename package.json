@@ -1,0 +1,9 @@
+{
+  "name": "ww-app",
+  "private": true,
+  "scripts": {
+    "test": "node test/run.js",
+    "build": "node scripts/build-index.js",
+    "demo": "node demo/serve.js"
+  }
+}

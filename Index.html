@@ -1,0 +1,3333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f4f6">
+  <meta name="application-name" content="Wearwhile">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wearwhile">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Stock, sales, budget, and photo upload for Wearwhile.">
+  <title>Wearwhile</title>
+  <link rel="apple-touch-icon" href="data:image/png;base64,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">
+  <link rel="icon" href="data:image/png;base64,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">
+  <style>
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --ink: #1c2430;
+  --muted: #5c6775;
+  --line: #e4e7ec;
+  --good: #0f6b4c;
+  --bad: #9f2d2d;
+  --shadow: 0 1px 2px rgba(28, 36, 48, 0.05);
+  --radius: 14px;
+  --side: 232px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-size: 16px;
+  line-height: 1.45;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+.app { min-height: 100vh; }
+.side {
+  display: none;
+}
+.main { min-height: 100vh; }
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+  background: rgba(243, 244, 246, 0.92);
+  backdrop-filter: blur(12px);
+}
+.eyebrow { margin: 0; color: var(--muted); font-size: 13px; font-weight: 650; }
+h1 { margin: 0; font-size: 26px; letter-spacing: -0.03em; line-height: 1.15; }
+.when { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.pill, .btn, .text-button, .chip-btn, .back {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.pill { display: inline-flex; align-items: center; font-size: 13px; font-weight: 650; color: #7c2d12; background: #fff7ed; border-color: #fed7aa; }
+.btn { font-weight: 650; }
+.btn:disabled { opacity: 0.6; }
+.sample-banner {
+  margin: 0 16px 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 14px;
+}
+.content { padding: 8px 16px 28px; }
+.week-hero {
+  background: var(--ink);
+  color: #f8fafc;
+  border-radius: 16px;
+  padding: 18px;
+}
+.week-hero .kicker, .kicker { margin: 0 0 4px; font-size: 13px; font-weight: 650; letter-spacing: 0.01em; }
+.week-hero .kicker { color: #c5cdd6; }
+.hero-num { margin: 0; font-size: 40px; letter-spacing: -0.045em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hero-sub, .week-hero .muted { margin: 6px 0 0; color: #c5cdd6; font-size: 14px; }
+.meter { height: 8px; margin-top: 14px; background: rgba(255, 255, 255, 0.16); border-radius: 99px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: #8fd0c6; }
+.meter.over span { background: #f0b4b4; }
+.dots { display: flex; gap: 6px; margin-top: 12px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); display: block; }
+.dots i.on { background: #fff; }
+.rule { margin: 8px 0 0; color: #d5dbe3; font-size: 14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.stat, .panel, .card, .menu-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.stat { padding: 12px 14px; }
+.stat p { margin: 0; color: var(--muted); font-size: 13px; font-weight: 650; }
+.stat strong { display: block; margin: 4px 0 2px; font-size: 22px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; font-weight: 650; }
+.stat span, .meta, .result-line, .hint, .empty, .note { color: var(--muted); }
+.stat span { display: block; font-size: 13px; }
+.panel { padding: 14px; margin-top: 12px; }
+.panel h2, .block-title { margin: 0 0 10px; font-size: 16px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.chart-scroll { overflow-x: auto; }
+.chart-scroll svg { width: 100%; min-width: 520px; height: auto; display: block; }
+.axis { fill: #6b7280; font-size: 11px; }
+.grid { stroke: #e5e7eb; stroke-width: 1; }
+.month-row, .pair, .menu-item, .card-top, .match-top, .photo, .links {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.month-row { padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.month-row:first-of-type { border-top: 0; }
+.pair, .menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  margin-top: 8px;
+}
+.menu-item { display: flex; align-items: center; }
+.menu-item span, .pair span { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+.menu-item strong, .pair strong { display: block; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.chip-btn { white-space: nowrap; font-weight: 650; font-size: 14px; }
+.chip-btn.on, .side button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.search { display: block; margin: 12px 0; }
+.search input, .field input, .field select, .field textarea {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid #cfd5dc;
+  background: #fff;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+.field textarea { min-height: 72px; }
+.field { margin: 0 0 14px; }
+.field label, legend, .match-head label { display: block; font-weight: 700; margin: 0 0 6px; }
+.money { display: flex; align-items: center; gap: 8px; }
+.money input { flex: 1; width: auto; min-width: 0; }
+.card { padding: 14px; margin-top: 10px; }
+.card h3 { margin: 8px 0 4px; font-size: 16px; }
+.sku-code { font-weight: 750; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+.badge-listed { background: #e7f4f1; color: #0f5c52; }
+.badge-notListed { background: #f8f1e3; color: #7a4e09; }
+.badge-sold { background: #eceff3; color: #4b5563; }
+.badge-onHand, .badge-other { background: #eef2ff; color: #3730a3; }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; max-height: 70vh; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+th { font-size: 12px; color: var(--muted); position: sticky; top: 0; background: #fafafa; z-index: 1; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.wrap { white-space: normal; min-width: 180px; }
+td:first-child, th:first-child { position: sticky; left: 0; }
+td:first-child { background: #fff; z-index: 1; }
+th:first-child { z-index: 2; background: #fafafa; }
+.up { color: var(--good); }
+.down { color: var(--bad); }
+.note { font-size: 14px; margin: 8px 0; }
+.how { margin-top: 12px; }
+.how summary { cursor: pointer; font-weight: 700; }
+.how p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.error-card { padding: 16px; border-radius: 14px; background: #fdecec; color: #7f1d1d; }
+.skeleton { height: 88px; border-radius: 14px; margin-bottom: 10px; background: linear-gradient(90deg, #e5e7eb, #f8fafc, #e5e7eb); background-size: 200% 100%; animation: shine 1.2s linear infinite; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.only-desktop { display: none; }
+.back { margin-bottom: 10px; }
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(12px);
+}
+.tabbar button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  min-height: 58px;
+  border-radius: 0;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.tabbar button.active { color: var(--ink); background: transparent; box-shadow: inset 0 2px 0 var(--ink); }
+.side button, .tabbar button, .menu-item, .pair { touch-action: manipulation; }
+.side svg, .tabbar svg, .menu-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.upload-form { max-width: 640px; }
+fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+.platforms { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; }
+.chip input { width: 20px; height: 20px; accent-color: var(--ink); }
+.chip.on, .chip:has(input:checked) { border-color: var(--ink); background: #f3f4f6; }
+.match-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#matches { margin-top: 8px; }
+.match { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 8px; min-height: 64px; }
+.match.selected { border: 2px solid var(--ink); background: #f8fafc; }
+.match-item { display: block; overflow-wrap: anywhere; }
+.match-status { display: block; color: var(--muted); font-size: 14px; }
+.selected-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 12px; background: #fff; }
+.selected-copy { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.sku { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 14px; background: #fff; }
+.sku span { display: block; font-size: 13px; color: var(--muted); }
+.sku strong { font-size: 22px; }
+.warn { background: #fff7ed; color: #7c2d12; padding: 12px; border-radius: 12px; margin: 0 0 14px; font-weight: 700; }
+.banner { margin: 0 0 14px; padding: 12px; border-radius: 12px; }
+.banner.bad { background: #fdecec; color: #7f1d1d; }
+.banner.good { background: #e8f6ef; color: #14532d; }
+.add-photos { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1px dashed #9aa3ad; border-radius: 12px; font-weight: 700; background: #fff; }
+.add-photos input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.photo { align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-top: 8px; background: #fff; }
+.photo img { width: 72px; height: 72px; object-fit: cover; background: #e5e7eb; border-radius: 8px; }
+.photo-body { flex: 1; }
+.photo-body strong, .photo-body .muted { display: block; }
+.photo-actions { display: flex; gap: 4px; margin-top: 6px; }
+.photo-actions button, .text-button { min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.btn-primary { width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 750; }
+.btn-primary:disabled { opacity: 0.55; }
+.progress { margin-bottom: 8px; }
+.progress-track { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--ink); }
+#progressText { margin: 6px 0 0; font-weight: 700; }
+.recent-block { margin-top: 8px; }
+.recent-block h2 { font-size: 18px; margin: 0 0 4px; }
+article.recent { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; background: #fff; }
+article.recent h3 { margin: 2px 0; font-size: 16px; }
+article.recent p { margin: 2px 0; }
+.links { flex-wrap: wrap; justify-content: flex-start; }
+.links a, .text-link { color: #0f5c52; font-weight: 650; }
+a { color: #0f5c52; }
+@media (min-width: 900px) {
+  .side {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--side);
+    padding: 22px 14px;
+    background: #fff;
+    border-right: 1px solid var(--line);
+  }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 0 8px 18px; }
+  .mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+  }
+  .brand strong, .brand span { display: block; }
+  .brand span { color: var(--muted); font-size: 13px; }
+  .side nav { display: flex; flex-direction: column; gap: 4px; }
+  .side button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 10px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-weight: 650;
+  }
+  .side button:hover:not(.active) { background: #f3f4f6; }
+  .side-note { margin-top: auto; color: var(--muted); font-size: 13px; padding: 12px 8px 0; }
+  .main { margin-left: var(--side); }
+  .content { max-width: 1080px; margin: 0 auto; padding: 8px 28px 40px; }
+  .top { padding: 22px 28px 12px; }
+  .sample-banner { margin: 0 28px; }
+  .tabbar, .back { display: none; }
+  .only-desktop { display: block; }
+  .only-mobile { display: none; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: stretch; }
+  .split .week-hero, .split .panel { margin-top: 0; height: 100%; }
+  #matches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #matches .empty, #matches .text-button { grid-column: 1 / -1; }
+  .hero-num { font-size: 44px; }
+}
+@media (max-width: 899px) {
+  .main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .only-mobile { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">WW</span>
+      <div>
+        <strong>Wearwhile</strong>
+        <span>Charlie Howes</span>
+      </div>
+    </div>
+    <nav id="sideNav" aria-label="Sections"></nav>
+    <p class="side-note">The spreadsheet is read-only. Photo upload still files each pair into the to-post folders.</p>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="top-copy">
+        <p class="eyebrow" id="eyebrow">Wearwhile</p>
+        <h1 id="pageTitle">Overview</h1>
+        <p class="when" id="when"></p>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="samplePill" hidden>Sample data</span>
+        <button type="button" class="btn" id="reload">Refresh</button>
+      </div>
+    </header>
+    <p id="demoNote" class="sample-banner" hidden>Sample figures for this preview. They are not the WW Bookkeeping sheet. Sending photos is off.</p>
+    <div class="content" id="content"></div>
+    <div class="content" id="uploadMount" hidden>
+      <div class="upload-form">
+        <p class="hint">Files each pair into the to-post folders. Does not post the listing, and does not change the spreadsheet.</p>
+        <p id="banner" class="banner" hidden></p>
+        <form id="form" autocomplete="off">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" name="title" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Northline Court White">
+          </div>
+          <div class="field">
+            <label for="price">Price (GBP)</label>
+            <div class="money">
+              <span aria-hidden="true">£</span>
+              <input id="price" name="price" inputmode="decimal" autocomplete="off" placeholder="Amount">
+            </div>
+          </div>
+          <div class="field">
+            <label for="size">Shoe size</label>
+            <select id="size" name="size"><option value="">Choose UK size</option></select>
+          </div>
+          <div class="field">
+            <label for="gender">Men's / Women's</label>
+            <select id="gender" name="gender"><option value="">Choose</option></select>
+          </div>
+          <div class="field">
+            <div class="match-head">
+              <label id="matchLabel">Match stock item</label>
+              <button type="button" class="text-button" id="refreshStock">Refresh</button>
+            </div>
+            <p class="hint" id="matchHint">Sold rows stay off this list. Pick the row yourself. Photos are not matched on their own.</p>
+            <div id="selectedBar" class="selected-bar" hidden></div>
+            <div id="matches" role="listbox" aria-labelledby="matchLabel"></div>
+          </div>
+          <div class="sku" id="skuBox" aria-live="polite">
+            <span>SKU from the sheet</span>
+            <strong id="skuValue">Pick a stock row</strong>
+          </div>
+          <p id="skuWarn" class="warn" hidden>No SKU in the sheet yet. The folder name will leave the SKU out.</p>
+          <div class="field">
+            <label for="condition">Condition</label>
+            <select id="condition" name="condition"><option value="">Choose condition</option></select>
+          </div>
+          <div class="field">
+            <label for="conditionNote">Condition note (optional)</label>
+            <textarea id="conditionNote" name="conditionNote" rows="2" placeholder="Scuffs, box, insoles"></textarea>
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category"><option value="">Choose category</option></select>
+          </div>
+          <fieldset>
+            <legend>Post on</legend>
+            <div class="platforms">
+              <label class="chip"><input type="checkbox" name="platform" value="eBay"> eBay</label>
+              <label class="chip"><input type="checkbox" name="platform" value="Depop"> Depop</label>
+              <label class="chip"><input type="checkbox" name="platform" value="Vinted"> Vinted</label>
+            </div>
+            <p class="hint" id="plan">Tick at least one. eBay and Depop share one Drive folder. Vinted has its own.</p>
+            <p class="hint">eBay is not being posted to yet. The tick still files the photos in the shared eBay and Depop folder.</p>
+          </fieldset>
+          <div class="field">
+            <label for="botNote">Note for bot (optional)</label>
+            <textarea id="botNote" name="botNote" rows="2" placeholder="Anything the listing bot should know"></textarea>
+          </div>
+          <div class="field">
+            <label for="file">Photos</label>
+            <label class="add-photos">
+              <input id="file" type="file" accept="image/*" multiple>
+              <span>Add photos</span>
+            </label>
+            <div id="photoList"></div>
+            <p class="hint" id="photoMeta">No photos yet. Camera or photo library. They are resized on this phone before upload.</p>
+          </div>
+          <div class="submit-wrap" id="submitWrap">
+            <div id="progress" class="progress" hidden>
+              <div class="progress-track" id="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <p id="progressText"></p>
+            </div>
+            <button type="button" class="btn-primary" id="send">Send and clear</button>
+          </div>
+        </form>
+        <section class="recent-block" aria-labelledby="recentHeading">
+          <h2 id="recentHeading">Last sent</h2>
+          <p class="hint">UK time. The last 20 stay in this app, not in the bookkeeping sheet.</p>
+          <div id="recent"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Mobile"></nav>
+</div>
+<script>
+/*__LOGIC_START__*/
+/**
+ * Pure helpers for WW Photo Upload.
+ * No Google services and no browser APIs, so the same file runs in Apps Script,
+ * in the phone page (copied into Index.html), and in the local tests.
+ * scripts/build-index.js copies this file into Index.html between the
+ * LOGIC markers. test/source.test.js fails if the two copies drift.
+ */
+
+var SELLING_PRICE_NOTE = 'priceGbp is the selling price typed into WW Photo Upload. COST in the spreadsheet row is what was paid for the pair, not the listing price.';
+
+function ukSizeOptions(min, max) {
+  var sizes = [];
+  var start = min * 2;
+  var end = max * 2;
+  for (var step = start; step <= end; step++) {
+    var n = step / 2;
+    var label = (n % 1 === 0) ? String(n) : n.toFixed(1);
+    sizes.push('UK ' + label);
+  }
+  return sizes;
+}
+
+function normalizeText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/\u00a0/g, ' ')
+    .replace(/gray/g, 'grey')
+    .replace(/[^a-z0-9.\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenize(value) {
+  var text = normalizeText(value);
+  if (!text) return [];
+  return text.split(' ').filter(function (token) {
+    if (!token) return false;
+    if (/^\d+(?:\.\d+)?$/.test(token)) return true;
+    return token.length >= 2;
+  });
+}
+
+function parseSize(value) {
+  var raw = String(value || '').replace(/\u00a0/g, ' ').trim();
+  if (!raw) return '';
+  var num = '';
+  var re = /uk\s*(\d{1,2}(?:\.\d+)?)(?!\d)/gi;
+  var match;
+  while ((match = re.exec(raw))) num = match[1];
+  if (!num && /^\d{1,2}(?:\.\d+)?$/.test(raw)) num = raw;
+  if (!num) return '';
+  var n = Number(num);
+  if (!isFinite(n) || n < 1 || n > 20) return '';
+  var rounded = Math.round(n * 10) / 10;
+  var label = (rounded % 1 === 0) ? String(rounded) : String(rounded);
+  return 'UK ' + label;
+}
+
+function sizesMatch(a, b) {
+  var left = parseSize(a);
+  var right = parseSize(b);
+  return Boolean(left) && left === right;
+}
+
+function formatPriceForFolder(price) {
+  var raw = typeof price === 'number' ? String(price) : String(price == null ? '' : price);
+  var cleaned = raw.replace(/[£,\s]/g, '');
+  if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) {
+    throw new Error('Enter a price in pounds, such as 45 or 45.50.');
+  }
+  var n = Number(cleaned);
+  if (!isFinite(n) || n <= 0 || n > 100000) {
+    throw new Error('Enter a price greater than zero.');
+  }
+  return n.toFixed(2).replace(/\.00$/, '');
+}
+
+function sanitizeFolderPart(value) {
+  return String(value || '')
+    .replace(/[\\\/:*?"<>|]/g, ' ')
+    .replace(/[\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/g, '');
+}
+
+function buildFolderName(parts) {
+  var sku = sanitizeFolderPart(parts && parts.sku);
+  var condition = sanitizeFolderPart(parts && parts.condition);
+  var title = sanitizeFolderPart(parts && parts.title);
+  var price = formatPriceForFolder(parts && parts.price);
+  if (!title) throw new Error('Use a title with letters or numbers.');
+  if (!condition) throw new Error('Choose a condition.');
+  var suffix = '-' + price + '-' + condition;
+  var prefix = sku ? sku + '-' : '';
+  var room = 180 - prefix.length - suffix.length;
+  if (room < 3) throw new Error('The folder name is too long.');
+  if (title.length > room) title = title.slice(0, room).replace(/[\s-]+$/g, '');
+  return prefix + title + suffix;
+}
+
+function isAvailableStatus(status) {
+  var s = String(status || '')
+    .replace(/\u00a0/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ');
+  if (!s) return true;
+  if (
+    s.indexOf('not listed') !== -1 ||
+    s.indexOf('unlisted') !== -1 ||
+    s.indexOf('unlist') !== -1 ||
+    s.indexOf('to list') !== -1 ||
+    s.indexOf('in stock') !== -1
+  ) {
+    return true;
+  }
+  if (s.indexOf('sold') !== -1) return false;
+  if (s.indexOf('listed') !== -1) return false;
+  if (s.indexOf('posted') !== -1) return false;
+  return true;
+}
+
+function findColumn(headerCells, aliases) {
+  var cells = (headerCells || []).map(function (cell) {
+    return String(cell || '').replace(/\u00a0/g, ' ').trim().toLowerCase();
+  });
+  var list = aliases || [];
+  for (var i = 0; i < list.length; i++) {
+    var alias = String(list[i] || '').trim().toLowerCase();
+    if (!alias) continue;
+    var idx = cells.indexOf(alias);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function findHeaderRow(rows, headerNames, scanRows) {
+  var limit = Math.min((rows || []).length, scanRows || 15);
+  var best = null;
+  var keys = Object.keys(headerNames || {});
+  for (var r = 0; r < limit; r++) {
+    var row = rows[r] || [];
+    var columns = {};
+    var hits = 0;
+    for (var k = 0; k < keys.length; k++) {
+      var key = keys[k];
+      var idx = findColumn(row, headerNames[key] || []);
+      if (idx !== -1) {
+        columns[key] = idx;
+        hits++;
+      }
+    }
+    var hasSku = Object.prototype.hasOwnProperty.call(columns, 'sku');
+    var hasItem = Object.prototype.hasOwnProperty.call(columns, 'item') ||
+      Object.prototype.hasOwnProperty.call(columns, 'brand') ||
+      Object.prototype.hasOwnProperty.call(columns, 'model');
+    var hasStatus = Object.prototype.hasOwnProperty.call(columns, 'status');
+    if (hasSku && (hasItem || hasStatus) && (!best || hits > best.hits)) {
+      best = { rowIndex: r, columns: columns, hits: hits };
+    }
+  }
+  return best;
+}
+
+function composeItemText(row, columns) {
+  if (columns.item != null) {
+    var direct = String(row[columns.item] || '').trim();
+    if (direct) return direct;
+  }
+  var parts = [];
+  ['brand', 'model'].forEach(function (key) {
+    if (columns[key] != null) {
+      var text = String(row[columns[key]] || '').trim();
+      if (text) parts.push(text);
+    }
+  });
+  return parts.join(' ').trim();
+}
+
+function resolveSize(row, columns, itemText) {
+  if (columns.size != null) {
+    var fromColumn = parseSize(row[columns.size]);
+    if (fromColumn) return fromColumn;
+  }
+  return parseSize(itemText) || '';
+}
+
+function rowCells(headers, row, ignoreHeaders) {
+  var ignore = {};
+  (ignoreHeaders || []).forEach(function (name) {
+    ignore[String(name || '').trim().toLowerCase()] = true;
+  });
+  var out = {};
+  var head = headers || [];
+  for (var i = 0; i < head.length; i++) {
+    var key = String(head[i] || '').trim();
+    if (!key || ignore[key.toLowerCase()]) continue;
+    var text = String(row[i] == null ? '' : row[i]).trim();
+    if (!text) continue;
+    out[key] = text;
+  }
+  return out;
+}
+
+function parseStockTable(rows, headerNames, options) {
+  options = options || {};
+  var found = findHeaderRow(rows, headerNames, options.scanRows || 15);
+  if (!found) {
+    return {
+      error: 'Could not find the header row. It needs a SKU column, and an item or status column, in the first rows of Inventory Tracker.'
+    };
+  }
+  var headers = rows[found.rowIndex] || [];
+  var items = [];
+  for (var r = found.rowIndex + 1; r < rows.length; r++) {
+    var row = rows[r] || [];
+    var sku = String(row[found.columns.sku] || '').trim();
+    var itemText = composeItemText(row, found.columns);
+    if (!sku && !itemText) continue;
+    var status = found.columns.status != null ? String(row[found.columns.status] || '').trim() : '';
+    if (!isAvailableStatus(status)) continue;
+    items.push({
+      rowNumber: r + 1,
+      sku: sku,
+      item: itemText,
+      size: resolveSize(row, found.columns, itemText),
+      colour: found.columns.colour != null ? String(row[found.columns.colour] || '').trim() : '',
+      status: status,
+      cells: rowCells(headers, row, options.ignoreHeaders)
+    });
+  }
+  return {
+    headerRowNumber: found.rowIndex + 1,
+    columns: found.columns,
+    items: items
+  };
+}
+
+function uploadHeaderNames() {
+  return {
+    sku: ['SKU'],
+    item: ['ITEM', 'Item', 'Item/Brand/Model/Description', 'Description', 'Product', 'Name', 'Title'],
+    brand: ['Brand'],
+    model: ['Model'],
+    size: ['Size', 'Shoe Size', 'UK Size'],
+    colour: ['Colour', 'Color'],
+    status: ['Status', 'Listing Status', 'State']
+  };
+}
+
+function uploadRows(displayRows) {
+  return parseStockTable(displayRows, uploadHeaderNames(), {
+    scanRows: 15,
+    ignoreHeaders: ['SUMMARY']
+  });
+}
+
+function scoreItem(title, size, item) {
+  var qTokens = tokenize(title);
+  var iTokens = tokenize(item && item.item);
+  var sizeMatches = Boolean(size) && Boolean(item && item.size) && sizesMatch(size, item.size);
+  if (!qTokens.length) return sizeMatches ? 50 : 1;
+  var seen = {};
+  iTokens.forEach(function (token) { seen[token] = true; });
+  var overlap = 0;
+  qTokens.forEach(function (token) {
+    if (seen[token]) overlap++;
+  });
+  var union = {};
+  qTokens.concat(iTokens).forEach(function (token) { union[token] = true; });
+  var unionSize = Object.keys(union).length;
+  var score = (overlap / qTokens.length) * 70 + (unionSize ? overlap / unionSize : 0) * 30;
+  var qn = normalizeText(title);
+  var inorm = normalizeText(item && item.item);
+  if (qn && inorm.indexOf(qn) !== -1) score += 25;
+  if (size) {
+    if (sizeMatches) score += 40;
+    else if (item && item.size) score -= 10;
+  }
+  return Math.round(score * 10) / 10;
+}
+
+function rankItems(items, title, size) {
+  return (items || []).map(function (item, index) {
+    return { item: item, index: index, score: scoreItem(title, size, item) };
+  }).sort(function (a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.index - b.index;
+  });
+}
+
+function canonicalPlatform(name) {
+  var key = String(name || '').trim().toLowerCase();
+  if (key === 'ebay') return 'eBay';
+  if (key === 'depop') return 'Depop';
+  if (key === 'vinted') return 'Vinted';
+  return '';
+}
+
+function normalisePlatforms(list) {
+  var found = {};
+  (list || []).forEach(function (name) {
+    var canon = canonicalPlatform(name);
+    if (canon) found[canon] = true;
+  });
+  return ['eBay', 'Depop', 'Vinted'].filter(function (name) { return found[name]; });
+}
+
+function planDestinations(platforms, folderIds) {
+  folderIds = folderIds || {};
+  var names = normalisePlatforms(platforms);
+  var plans = [];
+  var shared = names.filter(function (name) { return name === 'eBay' || name === 'Depop'; });
+  if (shared.length) {
+    plans.push({
+      key: 'ebay-depop',
+      label: 'eBay & Depop',
+      folderId: folderIds.ebayDepop,
+      platforms: shared
+    });
+  }
+  if (names.indexOf('Vinted') !== -1) {
+    plans.push({
+      key: 'vinted',
+      label: 'Vinted',
+      folderId: folderIds.vinted,
+      platforms: ['Vinted']
+    });
+  }
+  return plans;
+}
+
+function photoFileName(index) {
+  var n = Number(index);
+  if (!isFinite(n) || n < 1 || Math.floor(n) !== n) throw new Error('Photo number is invalid.');
+  var text = String(n);
+  while (text.length < 2) text = '0' + text;
+  return text + '.jpg';
+}
+
+function expectedPhotoNames(count) {
+  var names = [];
+  var n = Number(count);
+  for (var i = 1; i <= n; i++) names.push(photoFileName(i));
+  return names;
+}
+
+function missingPhotoNames(actualNames, expectedNames) {
+  var have = {};
+  (actualNames || []).forEach(function (name) {
+    have[String(name).toLowerCase()] = true;
+  });
+  return (expectedNames || []).filter(function (name) {
+    return !have[String(name).toLowerCase()];
+  });
+}
+
+function buildDetails(input) {
+  input = input || {};
+  return {
+    sku: input.sku || '',
+    title: input.title || '',
+    priceGbp: input.priceGbp,
+    price: input.price || '',
+    currency: 'GBP',
+    priceNote: SELLING_PRICE_NOTE,
+    size: input.size || '',
+    condition: input.condition || '',
+    conditionNote: input.conditionNote || '',
+    category: input.category || '',
+    platforms: input.platforms || [],
+    botNote: input.botNote || '',
+    uploadedAtLondon: input.uploadedAtLondon || '',
+    timezone: 'Europe/London',
+    photoFiles: input.photoFiles || [],
+    destinations: input.destinations || [],
+    matchedRow: input.matchedRow || null,
+    gender: input.gender || ''
+  };
+}
+
+function formatDetailsText(details) {
+  details = details || {};
+  var price = details.price || (details.priceGbp != null ? details.priceGbp : '');
+  var platforms = (details.platforms || []).join(', ');
+  var photos = (details.photoFiles || []).join('\n');
+  var folders = (details.destinations || []).map(function (dest) {
+    return '- ' + (dest.label || 'Folder') + ': ' + (dest.folderUrl || dest.folderId || '');
+  }).join('\n');
+  var matched = details.matchedRow || {};
+  var cells = matched.cells || {};
+  var cellLines = Object.keys(cells).map(function (key) {
+    return key + ': ' + cells[key];
+  }).join('\n');
+  return [
+    'WW Photo Upload',
+    'SKU: ' + (details.sku || '—'),
+    'Title: ' + (details.title || '—'),
+    'Price: £' + (price === '' ? '—' : price) + ' (selling price)',
+    'Size: ' + (details.size || '—'),
+    'Condition: ' + (details.condition || '—'),
+    'Condition note: ' + (details.conditionNote || '—'),
+    'Category: ' + (details.category || '—'),
+    'Platforms: ' + (platforms || '—'),
+    'Note for bot: ' + (details.botNote || '—'),
+    'Uploaded: ' + (details.uploadedAtLondon || '—') + ' (UK time)',
+    '',
+    'Folders:',
+    folders || '—',
+    '',
+    'Photos:',
+    photos || '—',
+    '',
+    'Matched spreadsheet row',
+    'Sheet: ' + (matched.sheet || '—'),
+    'Row: ' + (matched.rowNumber != null ? matched.rowNumber : '—'),
+    cellLines || '—',
+    '',
+    'Gender: ' + (details.gender || '—')
+  ].join('\n');
+}
+
+function validateSubmission(input, config) {
+  input = input || {};
+  config = config || {};
+  var title = String(input.title || '').trim().replace(/\s+/g, ' ');
+  if (!title) return { error: 'Enter a title.' };
+  if (title.length > 140) return { error: 'Title is too long. Keep it under 140 characters.' };
+  if (!sanitizeFolderPart(title)) return { error: 'Use a title with letters or numbers.' };
+
+  var priceLabel;
+  try {
+    priceLabel = formatPriceForFolder(input.price);
+  } catch (err) {
+    return { error: err.message };
+  }
+
+  var size = String(input.size || '').trim();
+  if (!size || (config.sizes || []).indexOf(size) === -1) return { error: 'Choose a UK shoe size.' };
+
+  var genders = config.genders || ["Men's", "Women's"];
+  var gender = String(input.gender || '').trim();
+  if (!gender || genders.indexOf(gender) === -1) return { error: "Choose Men's or Women's." };
+
+  var condition = String(input.condition || '').trim();
+  if (!condition || (config.conditions || []).indexOf(condition) === -1) {
+    return { error: 'Choose a condition.' };
+  }
+
+  var conditionNote = String(input.conditionNote || '').trim();
+  if (conditionNote.length > 2000) return { error: 'Condition note is too long.' };
+
+  var category = String(input.category || '').trim();
+  if (!category || (config.categories || []).indexOf(category) === -1) {
+    return { error: 'Choose a category.' };
+  }
+
+  var platforms = normalisePlatforms(input.platforms);
+  if (!platforms.length) return { error: 'Tick at least one of eBay, Depop or Vinted.' };
+
+  var botNote = String(input.botNote || '').trim();
+  if (botNote.length > 2000) return { error: 'Note for the bot is too long.' };
+
+  var photoCount = Number(input.photoCount);
+  var maxPhotos = config.maxPhotos || 20;
+  if (!isFinite(photoCount) || Math.floor(photoCount) !== photoCount || photoCount < 1) {
+    return { error: 'Add at least one photo.' };
+  }
+  if (photoCount > maxPhotos) {
+    return { error: 'Too many photos. ' + maxPhotos + ' is the limit for one item.' };
+  }
+
+  var rowNumber = Number(input.rowNumber);
+  if (!isFinite(rowNumber) || rowNumber < 2 || Math.floor(rowNumber) !== rowNumber) {
+    return { error: 'Pick the matching stock row. Photos are not matched on their own.' };
+  }
+
+  return {
+    value: {
+      title: title,
+      priceGbp: Number(priceLabel),
+      priceLabel: priceLabel,
+      size: size,
+      gender: gender,
+      condition: condition,
+      conditionNote: conditionNote,
+      category: category,
+      platforms: platforms,
+      botNote: botNote,
+      photoCount: photoCount,
+      rowNumber: rowNumber,
+      expectedSku: String(input.sku == null ? '' : input.sku).trim(),
+      expectedItem: String(input.item || '').trim()
+    }
+  };
+}
+
+function findMatchedItem(items, rowNumber, expectedSku, expectedItem) {
+  var item = null;
+  var list = items || [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].rowNumber === rowNumber) {
+      item = list[i];
+      break;
+    }
+  }
+  if (!item) {
+    return { error: 'That stock row is not available to upload. Refresh the list and pick it again.' };
+  }
+  if ((item.sku || '') !== (expectedSku || '')) {
+    return { error: 'That stock row changed in the sheet. Refresh the list and pick it again.' };
+  }
+  if (!item.sku && expectedItem && item.item !== expectedItem) {
+    return { error: 'That stock row changed in the sheet. Refresh the list and pick it again.' };
+  }
+  return { item: item };
+}
+
+function assertSafeDestination(parentId, parentName, destinationIds, postedName) {
+  if (String(parentName || '') === (postedName || 'Posted')) {
+    return 'Refusing to put anything in the Posted folder.';
+  }
+  if ((destinationIds || []).indexOf(parentId) === -1) {
+    return 'That folder is not an upload destination.';
+  }
+  return '';
+}
+
+function uniqueName(existingNames, baseName) {
+  var taken = {};
+  (existingNames || []).forEach(function (name) { taken[name] = true; });
+  if (!taken[baseName]) return baseName;
+  var n = 2;
+  var candidate = baseName + ' (' + n + ')';
+  while (taken[candidate]) {
+    n++;
+    candidate = baseName + ' (' + n + ')';
+  }
+  return candidate;
+}
+
+function nextLog(list, entry, limit, maxChars) {
+  var out = [entry].concat(list || []).slice(0, limit || 20);
+  var max = maxChars || 8500;
+  while (JSON.stringify(out).length > max && out.length > 1) out.pop();
+  return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    SELLING_PRICE_NOTE: SELLING_PRICE_NOTE,
+    ukSizeOptions: ukSizeOptions,
+    normalizeText: normalizeText,
+    tokenize: tokenize,
+    parseSize: parseSize,
+    sizesMatch: sizesMatch,
+    formatPriceForFolder: formatPriceForFolder,
+    sanitizeFolderPart: sanitizeFolderPart,
+    buildFolderName: buildFolderName,
+    isAvailableStatus: isAvailableStatus,
+    findColumn: findColumn,
+    findHeaderRow: findHeaderRow,
+    composeItemText: composeItemText,
+    resolveSize: resolveSize,
+    rowCells: rowCells,
+    parseStockTable: parseStockTable,
+    uploadHeaderNames: uploadHeaderNames,
+    uploadRows: uploadRows,
+    scoreItem: scoreItem,
+    rankItems: rankItems,
+    canonicalPlatform: canonicalPlatform,
+    normalisePlatforms: normalisePlatforms,
+    planDestinations: planDestinations,
+    photoFileName: photoFileName,
+    expectedPhotoNames: expectedPhotoNames,
+    missingPhotoNames: missingPhotoNames,
+    buildDetails: buildDetails,
+    formatDetailsText: formatDetailsText,
+    validateSubmission: validateSubmission,
+    findMatchedItem: findMatchedItem,
+    assertSafeDestination: assertSafeDestination,
+    uniqueName: uniqueName,
+    nextLog: nextLog
+  };
+}
+/*__LOGIC_END__*/
+/*__BOOKS_START__*/
+/**
+ * Read-only figures for Wearwhile.
+ * No Google services. Apps Script and the tests both load this file.
+ * The spreadsheet is never written. Another bot owns WW Bookkeeping.
+ *
+ * Week: Thursday to Wednesday.
+ * Month: the 12th through the 11th, matching the Cashflow tab.
+ * Stock budget: £250 a week, plus £50 for every 5 sales in that same week.
+ */
+
+var BOOK_TAB_NAMES = [
+  'Cashflow',
+  'KPI Dash',
+  'Item Profits',
+  'Inventory Tracker',
+  'Spending',
+  'Product Performance',
+  'Purchases',
+  'Expenses'
+];
+
+var BUDGET_DEFAULTS = { base: 250, bonus: 50, every: 5 };
+
+var INVENTORY_SPEC = {
+  id: 'inventory',
+  label: 'Inventory Tracker',
+  need: ['sku'],
+  also: ['item', 'status'],
+  fields: [
+    { key: 'sku', aliases: ['SKU'], type: 'text' },
+    { key: 'item', aliases: ['ITEM', 'Item'], type: 'text' },
+    { key: 'purchaseDate', aliases: ['PURCHASE DATE'], type: 'date' },
+    { key: 'listingDate', aliases: ['LISTING DATE'], type: 'date' },
+    { key: 'saleDate', aliases: ['SALE DATE'], type: 'date' },
+    { key: 'cost', aliases: ['COST'], type: 'money' },
+    { key: 'daysListed', aliases: ['DAYS LISTED'], type: 'number' },
+    { key: 'listedPrice', aliases: ['LISTED PRICE'], type: 'money' },
+    { key: 'status', aliases: ['STATUS', 'Status'], type: 'text' },
+    { key: 'platform', aliases: ['PLATFORM'], type: 'text' }
+  ],
+  keep: function (rec) { return !!(rec.sku || rec.item); }
+};
+
+var SALES_SPEC = {
+  id: 'sales',
+  label: 'Item Profits',
+  need: [],
+  also: ['date', 'item', 'sku'],
+  fields: [
+    { key: 'date', aliases: ['DATE'], type: 'date' },
+    { key: 'item', aliases: ['ITEM SOLD', 'ITEM'], type: 'text' },
+    { key: 'platform', aliases: ['PLATFORM'], type: 'text' },
+    { key: 'revenue', aliases: ['REVENUE'], type: 'money' },
+    { key: 'cost', aliases: ['COST PRICE', 'COST'], type: 'money' },
+    { key: 'profit', aliases: ['PROFIT'], type: 'money' },
+    { key: 'roi', aliases: ['ROI'], type: 'ratio' },
+    { key: 'sku', aliases: ['SKU'], type: 'text' }
+  ],
+  keep: function (rec) { return !!(rec.date || rec.item || rec.sku); }
+};
+
+var PURCHASE_SPEC = {
+  id: 'purchases',
+  label: 'Purchases',
+  need: [],
+  also: ['date', 'product', 'sku'],
+  fields: [
+    { key: 'date', aliases: ['DATE'], type: 'date' },
+    { key: 'type', aliases: ['TYPE'], type: 'text' },
+    { key: 'product', aliases: ['PRODUCT'], type: 'text' },
+    { key: 'size', aliases: ['SIZE'], type: 'text' },
+    { key: 'gender', aliases: ['GENDER'], type: 'text' },
+    { key: 'totalCost', aliases: ['TOTAL COST', 'COST'], type: 'money' },
+    { key: 'revenueEst', aliases: ['REVENUE EST (TOTAL)', 'REVENUE EST'], type: 'money' },
+    { key: 'profitEst', aliases: ['PROFIT EST'], type: 'money' },
+    { key: 'roiEst', aliases: ['ROI EST'], type: 'ratio' },
+    { key: 'grade', aliases: ['GRADE'], type: 'text' },
+    { key: 'seller', aliases: ['SELLER'], type: 'text' },
+    { key: 'boughtOn', aliases: ['BOUGHT ON'], type: 'text' },
+    { key: 'invoice', aliases: ['INVOICE'], type: 'text' },
+    { key: 'sku', aliases: ['SKU'], type: 'text' }
+  ],
+  keep: function (rec) { return !!(rec.date || rec.product || rec.sku); }
+};
+
+var EXPENSE_SPEC = {
+  id: 'expenses',
+  label: 'Expenses',
+  need: [],
+  also: ['date', 'expense'],
+  fields: [
+    { key: 'date', aliases: ['DATE'], type: 'date' },
+    { key: 'expense', aliases: ['EXPENSE'], type: 'text' },
+    { key: 'category', aliases: ['CATEGORY'], type: 'text' },
+    { key: 'cost', aliases: ['COST'], type: 'money' },
+    { key: 'paymentMethod', aliases: ['PAYMENT METHOD'], type: 'text' },
+    { key: 'notes', aliases: ['NOTES'], type: 'text' }
+  ],
+  keep: function (rec) { return !!(rec.date || rec.expense || rec.cost != null); }
+};
+
+var SPENDING_SPEC = {
+  id: 'spending',
+  label: 'Spending',
+  need: ['weekStart'],
+  fields: [
+    { key: 'weekStart', aliases: ['WEEK START'], type: 'date' },
+    { key: 'goal', aliases: ['SPEND GOAL'], type: 'money' }
+  ],
+  keep: function (rec) { return !!rec.weekStart; }
+};
+
+function pad2(n) {
+  n = String(n);
+  return n.length < 2 ? '0' + n : n;
+}
+
+function moneyRound(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function ratioRound(n) {
+  if (n == null || !isFinite(n)) return null;
+  return Math.round(n * 10000) / 10000;
+}
+
+function addIsoDays(iso, days) {
+  var p = String(iso || '').split('-');
+  var dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function weekStartThursday(iso) {
+  var p = String(iso || '').split('-');
+  var dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+  var delta = (dt.getUTCDay() - 4 + 7) % 7;
+  return addIsoDays(iso, -delta);
+}
+
+function monthWindow(iso) {
+  var p = String(iso || '').split('-').map(Number);
+  var year = p[0];
+  var month = p[1];
+  var day = p[2];
+  if (day < 12) {
+    month -= 1;
+    if (month < 1) {
+      month = 12;
+      year -= 1;
+    }
+  }
+  var start = year + '-' + pad2(month) + '-12';
+  var nextMonth = month + 1;
+  var nextYear = year;
+  if (nextMonth > 12) {
+    nextMonth = 1;
+    nextYear += 1;
+  }
+  return { start: start, end: addIsoDays(nextYear + '-' + pad2(nextMonth) + '-12', -1) };
+}
+
+function inclusiveDays(start, end) {
+  if (!start || !end || start > end) return 0;
+  var n = 0;
+  var cursor = start;
+  while (cursor <= end && n < 400) {
+    n += 1;
+    cursor = addIsoDays(cursor, 1);
+  }
+  return n;
+}
+
+function normHeader(value) {
+  return String(value || '').replace(/\u00a0/g, ' ').trim().toLowerCase();
+}
+
+function asIso(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return value.getFullYear() + '-' + pad2(value.getMonth() + 1) + '-' + pad2(value.getDate());
+  }
+  var s = String(value == null ? '' : value).trim();
+  var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
+  var uk = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (uk) return uk[3] + '-' + pad2(uk[2]) + '-' + pad2(uk[1]);
+  return '';
+}
+
+function asNumber(value, display) {
+  if (typeof value === 'number' && isFinite(value)) return value;
+  var source = display == null || display === '' ? value : display;
+  var s = String(source == null ? '' : source).replace(/\u00a0/g, ' ').trim();
+  if (!s || s === '—' || s === '-' || s.toLowerCase() === 'n/a') return null;
+  var negative = /^\(.*\)$/.test(s) || s.charAt(0) === '-' || s.charAt(0) === '−';
+  s = s.replace(/[£$,%\s]/g, '').replace(/[()−]/g, '');
+  if (!s || s === '-') return null;
+  var n = Number(s);
+  if (!isFinite(n)) return null;
+  return negative ? -Math.abs(n) : n;
+}
+
+function asRatio(value, display) {
+  if (typeof value === 'number' && isFinite(value)) return value;
+  var s = String(display == null ? '' : display).trim();
+  if (!s) return null;
+  if (/%$/.test(s)) {
+    var pct = asNumber(s.replace('%', ''), s.replace('%', ''));
+    return pct == null ? null : pct / 100;
+  }
+  return asNumber(value, display);
+}
+
+function castField(type, value, display) {
+  if (type === 'text') return String(display == null ? '' : display).trim();
+  if (type === 'date') return asIso(value) || asIso(display);
+  if (type === 'ratio') return asRatio(value, display);
+  return asNumber(value, display);
+}
+
+function bookParseSize(value) {
+  var raw = String(value || '').replace(/\u00a0/g, ' ');
+  var num = '';
+  var re = /uk\s*(\d{1,2}(?:\.\d+)?)(?!\d)/gi;
+  var match;
+  while ((match = re.exec(raw))) num = match[1];
+  if (!num && /^\d{1,2}(?:\.\d+)?$/.test(raw.trim())) num = raw.trim();
+  if (!num) return '';
+  var n = Number(num);
+  if (!isFinite(n) || n < 1 || n > 20) return '';
+  var rounded = Math.round(n * 10) / 10;
+  return 'UK ' + String(rounded);
+}
+
+function classifyStatus(status) {
+  var s = String(status || '')
+    .replace(/\u00a0/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ');
+  if (!s) return 'other';
+  if (s.indexOf('sold') !== -1) return 'sold';
+  if (
+    s.indexOf('not listed') !== -1 ||
+    s.indexOf('unlisted') !== -1 ||
+    s.indexOf('unlist') !== -1 ||
+    s.indexOf('to list') !== -1
+  ) return 'notListed';
+  if (s.indexOf('available') !== -1 || s.indexOf('listed') !== -1 || s.indexOf('posted') !== -1) return 'listed';
+  if (s.indexOf('in stock') !== -1) return 'onHand';
+  return 'other';
+}
+
+function findHeader(display, spec) {
+  var rows = display || [];
+  var limit = Math.min(rows.length, 15);
+  var best = null;
+  for (var r = 0; r < limit; r++) {
+    var row = rows[r] || [];
+    var columns = {};
+    var hits = 0;
+    (spec.fields || []).forEach(function (field) {
+      var idx = -1;
+      var aliases = field.aliases || [];
+      for (var a = 0; a < aliases.length && idx === -1; a++) {
+        var alias = normHeader(aliases[a]);
+        for (var c = 0; c < row.length; c++) {
+          if (normHeader(row[c]) === alias) {
+            idx = c;
+            break;
+          }
+        }
+      }
+      if (idx !== -1) {
+        columns[field.key] = idx;
+        hits += 1;
+      }
+    });
+    var need = spec.need || [];
+    var needOk = true;
+    for (var n = 0; n < need.length; n++) {
+      if (columns[need[n]] == null) needOk = false;
+    }
+    var also = spec.also || [];
+    var alsoOk = !also.length;
+    for (var k = 0; k < also.length; k++) {
+      if (columns[also[k]] != null) alsoOk = true;
+    }
+    if (needOk && alsoOk && (!best || hits > best.hits)) {
+      best = { rowIndex: r, columns: columns, hits: hits };
+    }
+  }
+  return best;
+}
+
+function finishRecord(id, rec) {
+  if (id === 'inventory') {
+    rec.size = bookParseSize(rec.item);
+    rec.statusClass = classifyStatus(rec.status);
+    rec.colour = '';
+  }
+  if (id === 'sales') {
+    if (rec.profit == null && rec.revenue != null && rec.cost != null) rec.profit = moneyRound(rec.revenue - rec.cost);
+    if (rec.roi == null && rec.profit != null && rec.cost) rec.roi = rec.profit / rec.cost;
+    rec.size = bookParseSize(rec.item);
+  }
+  if (id === 'purchases') {
+    if (rec.profitEst == null && rec.revenueEst != null && rec.totalCost != null) {
+      rec.profitEst = moneyRound(rec.revenueEst - rec.totalCost);
+    }
+    if (rec.roiEst == null && rec.profitEst != null && rec.totalCost) rec.roiEst = rec.profitEst / rec.totalCost;
+    rec.size = bookParseSize(rec.size) || rec.size || '';
+  }
+  return rec;
+}
+
+function readRecords(tab, spec) {
+  if (!tab || !tab.display || !tab.display.length) return { records: [], missing: !tab };
+  var found = findHeader(tab.display, spec);
+  if (!found) return { records: [], error: 'Could not find the header row on ' + spec.label + '.' };
+  var records = [];
+  var values = tab.values || [];
+  var display = tab.display;
+  for (var r = found.rowIndex + 1; r < display.length; r++) {
+    var rec = { rowNumber: r + 1 };
+    (spec.fields || []).forEach(function (field) {
+      var idx = found.columns[field.key];
+      if (idx == null) {
+        rec[field.key] = field.type === 'text' || field.type === 'date' ? '' : null;
+        return;
+      }
+      var value = values[r] ? values[r][idx] : '';
+      var shown = display[r] ? display[r][idx] : '';
+      rec[field.key] = castField(field.type, value, shown);
+    });
+    if (spec.keep && !spec.keep(rec)) continue;
+    records.push(finishRecord(spec.id, rec));
+    if (records.length >= 2000) break;
+  }
+  return { records: records };
+}
+
+function sumField(rows, key) {
+  var total = 0;
+  (rows || []).forEach(function (row) {
+    if (typeof row[key] === 'number' && isFinite(row[key])) total += row[key];
+  });
+  return moneyRound(total);
+}
+
+function averageField(rows, key) {
+  var total = 0;
+  var count = 0;
+  (rows || []).forEach(function (row) {
+    if (typeof row[key] === 'number' && isFinite(row[key])) {
+      total += row[key];
+      count += 1;
+    }
+  });
+  if (!count) return null;
+  return moneyRound(total / count);
+}
+
+function countWhere(rows, fn) {
+  var n = 0;
+  (rows || []).forEach(function (row) { if (fn(row)) n += 1; });
+  return n;
+}
+
+function inSpan(date, start, end) {
+  return !!(date && start && end && date >= start && date <= end);
+}
+
+function budgetForSales(salesCount, base, bonus, every) {
+  var sales = Math.max(0, Math.floor(Number(salesCount) || 0));
+  var step = every > 0 ? every : 5;
+  var sets = Math.floor(sales / step);
+  var toward = sales % step;
+  var extra = sets * bonus;
+  return {
+    sales: sales,
+    base: base,
+    bonusEach: bonus,
+    every: step,
+    sets: sets,
+    bonus: moneyRound(extra),
+    budget: moneyRound(base + extra),
+    toward: toward,
+    untilNext: toward === 0 ? step : step - toward
+  };
+}
+
+function presentSheet(name, display) {
+  var rows = (display || []).map(function (row) {
+    return (row || []).map(function (cell) {
+      var text = String(cell == null ? '' : cell).trim();
+      if (text.length > 300) text = text.slice(0, 297) + '...';
+      return text;
+    });
+  }).filter(function (row) {
+    return row.some(function (cell) { return cell !== ''; });
+  });
+  if (!rows.length) return { name: name, headers: [], rows: [], total: 0, truncated: false, missing: false };
+  var lastCol = 0;
+  rows.forEach(function (row) {
+    for (var i = row.length - 1; i >= 0; i--) {
+      if (row[i] !== '') {
+        if (i + 1 > lastCol) lastCol = i + 1;
+        break;
+      }
+    }
+  });
+  var trimmed = rows.map(function (row) {
+    var out = [];
+    for (var i = 0; i < lastCol; i++) out.push(row[i] || '');
+    return out;
+  });
+  var body = trimmed.slice(1);
+  var truncated = body.length > 160;
+  if (truncated) body = body.slice(0, 160);
+  return {
+    name: name,
+    headers: trimmed[0],
+    rows: body,
+    total: trimmed.length - 1,
+    truncated: truncated,
+    missing: false
+  };
+}
+
+function enumerateWeeks(firstIso, lastIso) {
+  var weeks = [];
+  var cursor = weekStartThursday(firstIso);
+  var last = weekStartThursday(lastIso);
+  var guard = 0;
+  while (cursor <= last && guard < 120) {
+    weeks.push(cursor);
+    cursor = addIsoDays(cursor, 7);
+    guard += 1;
+  }
+  if (weeks.length > 80) weeks = weeks.slice(-80);
+  return weeks;
+}
+
+function enumerateMonths(firstIso, lastIso) {
+  var months = [];
+  var cursor = monthWindow(firstIso).start;
+  var last = monthWindow(lastIso).start;
+  var guard = 0;
+  while (cursor <= last && guard < 36) {
+    var window = monthWindow(cursor);
+    months.push(window);
+    cursor = addIsoDays(window.end, 1);
+    guard += 1;
+  }
+  return months;
+}
+
+function goalFor(goals, start) {
+  for (var i = 0; i < goals.length; i++) {
+    if (goals[i].weekStart === start && goals[i].goal != null) return goals[i].goal;
+  }
+  return null;
+}
+
+function weekSlice(sales, purchases, expenses, start, end, base, bonus, every, goals) {
+  var weekSales = (sales || []).filter(function (row) { return inSpan(row.date, start, end); });
+  var weekBuys = (purchases || []).filter(function (row) { return inSpan(row.date, start, end); });
+  var weekCosts = (expenses || []).filter(function (row) { return inSpan(row.date, start, end); });
+  var revenue = sumField(weekSales, 'revenue');
+  var cost = sumField(weekSales, 'cost');
+  var profit = moneyRound(revenue - cost);
+  var spend = sumField(weekBuys, 'totalCost');
+  var expenseTotal = sumField(weekCosts, 'cost');
+  var budget = budgetForSales(weekSales.length, base, bonus, every);
+  var sheetGoal = goalFor(goals, start);
+  return {
+    start: start,
+    end: end,
+    revenue: revenue,
+    cost: cost,
+    profit: profit,
+    sales: weekSales.length,
+    spend: spend,
+    purchases: weekBuys.length,
+    expenses: expenseTotal,
+    budget: budget.budget,
+    bonus: budget.bonus,
+    base: budget.base,
+    left: moneyRound(budget.budget - spend),
+    sheetGoal: sheetGoal,
+    sheetLeft: sheetGoal == null ? null : moneyRound(sheetGoal - spend)
+  };
+}
+
+function topItems(sales) {
+  var map = {};
+  (sales || []).forEach(function (sale) {
+    var key = sale.item || sale.sku || 'Item';
+    if (!map[key]) map[key] = { item: key, profit: 0, revenue: 0, count: 0 };
+    map[key].profit += sale.profit || 0;
+    map[key].revenue += sale.revenue || 0;
+    map[key].count += 1;
+  });
+  return Object.keys(map).map(function (key) {
+    var row = map[key];
+    row.profit = moneyRound(row.profit);
+    row.revenue = moneyRound(row.revenue);
+    return row;
+  }).sort(function (a, b) { return b.profit - a.profit; }).slice(0, 5);
+}
+
+function buildPayload(tabs, options) {
+  tabs = tabs || {};
+  options = options || {};
+  var today = /^\d{4}-\d{2}-\d{2}$/.test(options.today || '') ? options.today : '1970-01-01';
+  var base = options.budgetBase != null ? Number(options.budgetBase) : BUDGET_DEFAULTS.base;
+  var bonus = options.budgetBonus != null ? Number(options.budgetBonus) : BUDGET_DEFAULTS.bonus;
+  var every = options.budgetEvery != null ? Number(options.budgetEvery) : BUDGET_DEFAULTS.every;
+  if (!isFinite(base) || base < 0) base = BUDGET_DEFAULTS.base;
+  if (!isFinite(bonus) || bonus < 0) bonus = BUDGET_DEFAULTS.bonus;
+  if (!isFinite(every) || every < 1) every = BUDGET_DEFAULTS.every;
+
+  var warnings = [];
+  var inventoryRead = readRecords(tabs['Inventory Tracker'], INVENTORY_SPEC);
+  var salesRead = readRecords(tabs['Item Profits'], SALES_SPEC);
+  var purchaseRead = readRecords(tabs.Purchases, PURCHASE_SPEC);
+  var expenseRead = readRecords(tabs.Expenses, EXPENSE_SPEC);
+  var spendingRead = readRecords(tabs.Spending, SPENDING_SPEC);
+  [
+    [inventoryRead, 'Inventory Tracker'],
+    [salesRead, 'Item Profits'],
+    [purchaseRead, 'Purchases'],
+    [expenseRead, 'Expenses'],
+    [spendingRead, 'Spending']
+  ].forEach(function (pair) {
+    if (!tabs[pair[1]]) warnings.push('Missing tab: ' + pair[1]);
+    else if (pair[0].error) warnings.push(pair[0].error);
+  });
+  ['Cashflow', 'KPI Dash', 'Product Performance'].forEach(function (name) {
+    if (!tabs[name]) warnings.push('Missing tab: ' + name);
+  });
+
+  var inventory = inventoryRead.records || [];
+  var sales = salesRead.records || [];
+  var purchases = purchaseRead.records || [];
+  var expenses = expenseRead.records || [];
+  var goals = spendingRead.records || [];
+
+  var listed = inventory.filter(function (row) { return row.statusClass === 'listed'; });
+  var notListed = inventory.filter(function (row) { return row.statusClass === 'notListed'; });
+  var onHand = inventory.filter(function (row) {
+    return row.statusClass === 'listed' || row.statusClass === 'notListed' || row.statusClass === 'onHand';
+  });
+  var soldRows = inventory.filter(function (row) { return row.statusClass === 'sold'; });
+
+  var revenue = sumField(sales, 'revenue');
+  var costOfGoods = sumField(sales, 'cost');
+  var grossProfit = moneyRound(revenue - costOfGoods);
+  var expenseTotal = sumField(expenses, 'cost');
+  var spend = sumField(purchases, 'totalCost');
+
+  var dates = [];
+  sales.forEach(function (row) { if (row.date) dates.push(row.date); });
+  purchases.forEach(function (row) { if (row.date) dates.push(row.date); });
+  expenses.forEach(function (row) { if (row.date) dates.push(row.date); });
+  var firstDate = dates.length ? dates.slice().sort()[0] : today;
+  var weeks = enumerateWeeks(firstDate, today).map(function (start) {
+    return weekSlice(sales, purchases, expenses, start, addIsoDays(start, 6), base, bonus, every, goals);
+  });
+  var currentStart = weekStartThursday(today);
+  var current = null;
+  weeks.forEach(function (week) { if (week.start === currentStart) current = week; });
+  if (!current) {
+    current = weekSlice(sales, purchases, expenses, currentStart, addIsoDays(currentStart, 6), base, bonus, every, goals);
+    weeks.push(current);
+  }
+  var currentBudget = budgetForSales(current.sales, base, bonus, every);
+
+  var months = enumerateMonths(firstDate, today).map(function (window) {
+    var monthSales = sales.filter(function (row) { return inSpan(row.date, window.start, window.end); });
+    var monthBuys = purchases.filter(function (row) { return inSpan(row.date, window.start, window.end); });
+    var monthCosts = expenses.filter(function (row) { return inSpan(row.date, window.start, window.end); });
+    var monthRevenue = sumField(monthSales, 'revenue');
+    var monthCost = sumField(monthSales, 'cost');
+    var monthProfit = moneyRound(monthRevenue - monthCost);
+    var monthSpend = sumField(monthBuys, 'totalCost');
+    var monthExpenses = sumField(monthCosts, 'cost');
+    return {
+      start: window.start,
+      end: window.end,
+      revenue: monthRevenue,
+      cost: monthCost,
+      profit: monthProfit,
+      sales: monthSales.length,
+      spend: monthSpend,
+      purchases: monthBuys.length,
+      expenses: monthExpenses,
+      netCashflow: moneyRound(monthRevenue - monthSpend - monthExpenses)
+    };
+  });
+  var thisMonth = monthWindow(today);
+  var monthHit = null;
+  months.forEach(function (month) {
+    if (month.start === thisMonth.start) monthHit = month;
+  });
+
+  var sheets = BOOK_TAB_NAMES.map(function (name) {
+    if (!tabs[name]) return { name: name, headers: [], rows: [], total: 0, truncated: false, missing: true };
+    return presentSheet(name, tabs[name].display);
+  });
+
+  return {
+    today: today,
+    warnings: warnings.filter(function (item, index, list) { return item && list.indexOf(item) === index; }),
+    rule: {
+      base: base,
+      bonus: bonus,
+      every: every,
+      week: 'Thursday to Wednesday',
+      month: '12th to the 11th'
+    },
+    totals: {
+      revenue: revenue,
+      costOfGoods: costOfGoods,
+      grossProfit: grossProfit,
+      grossMargin: ratioRound(revenue ? grossProfit / revenue : null),
+      roi: ratioRound(costOfGoods ? grossProfit / costOfGoods : null),
+      netProfit: moneyRound(grossProfit - expenseTotal),
+      salesCount: sales.length,
+      avgSell: averageField(sales, 'revenue'),
+      spend: spend,
+      purchaseCount: purchases.length,
+      avgBuy: averageField(purchases, 'totalCost'),
+      expenses: expenseTotal,
+      onHandCount: onHand.length,
+      listedCount: listed.length,
+      notListedCount: notListed.length,
+      soldCount: soldRows.length,
+      otherCount: countWhere(inventory, function (row) { return row.statusClass === 'other'; }),
+      onHandCost: sumField(onHand, 'cost'),
+      listedCost: sumField(listed, 'cost'),
+      listedValue: sumField(listed, 'listedPrice'),
+      notListedCost: sumField(notListed, 'cost'),
+      avgDaysListed: averageField(listed, 'daysListed')
+    },
+    thisWeek: {
+      start: current.start,
+      end: current.end,
+      sales: current.sales,
+      spend: current.spend,
+      purchases: current.purchases,
+      revenue: current.revenue,
+      profit: current.profit,
+      expenses: current.expenses,
+      budget: currentBudget.budget,
+      bonus: currentBudget.bonus,
+      base: currentBudget.base,
+      sets: currentBudget.sets,
+      toward: currentBudget.toward,
+      untilNext: currentBudget.untilNext,
+      every: currentBudget.every,
+      bonusEach: currentBudget.bonusEach,
+      left: moneyRound(currentBudget.budget - current.spend),
+      sheetGoal: current.sheetGoal,
+      sheetLeft: current.sheetGoal == null ? null : moneyRound(current.sheetGoal - current.spend),
+      daysLeft: inclusiveDays(today, current.end)
+    },
+    thisMonth: monthHit || {
+      start: thisMonth.start,
+      end: thisMonth.end,
+      revenue: 0,
+      cost: 0,
+      profit: 0,
+      sales: 0,
+      spend: 0,
+      purchases: 0,
+      expenses: 0,
+      netCashflow: 0
+    },
+    weeks: weeks,
+    months: months,
+    inventory: inventory,
+    sales: sales,
+    purchases: purchases,
+    expenses: expenses,
+    topItems: topItems(sales),
+    sheets: sheets
+  };
+}
+
+function formatGbp(n) {
+  if (n == null || !isFinite(Number(n))) return '';
+  var value = Number(n);
+  var sign = value < 0 ? '-' : '';
+  return sign + '£' + Math.abs(value).toFixed(2);
+}
+
+function formatPct(ratio) {
+  if (ratio == null || !isFinite(Number(ratio))) return '';
+  return Math.round(Number(ratio) * 100) + '%';
+}
+
+function formatUk(iso) {
+  if (!iso) return '';
+  var p = iso.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function sheetFrom(name, headers, rows) {
+  return { name: name, headers: headers, rows: rows, total: rows.length, truncated: false, missing: false };
+}
+
+function modelName(item) {
+  var parts = String(item || '').split(' - ');
+  return parts[0] || 'Unknown';
+}
+
+function illustrateSheets(payload) {
+  payload = payload || {};
+  var weeks = payload.weeks || [];
+  var months = payload.months || [];
+  var inventory = payload.inventory || [];
+  var sales = payload.sales || [];
+  var purchases = payload.purchases || [];
+  var totals = payload.totals || {};
+
+  var cashRows = months.map(function (month) {
+    var outlay = moneyRound((month.spend || 0) + (month.expenses || 0));
+    return [
+      formatUk(month.start), formatUk(month.end), formatGbp(month.revenue), formatGbp(month.cost),
+      formatGbp(month.profit), formatPct(month.cost ? month.profit / month.cost : null),
+      formatGbp(month.spend), formatGbp(month.expenses), formatGbp(outlay), formatGbp(month.netCashflow),
+      String(month.sales || 0), String(month.purchases || 0)
+    ];
+  });
+
+  var kpiRows = weeks.map(function (week) {
+    var listed = countWhere(inventory, function (row) {
+      return inSpan(row.listingDate, week.start, week.end);
+    });
+    return [
+      formatUk(week.start), formatGbp(week.revenue), String(week.sales),
+      formatGbp(week.sales ? week.revenue / week.sales : null),
+      formatGbp(week.spend), String(week.purchases),
+      formatGbp(week.purchases ? week.spend / week.purchases : null),
+      formatGbp(week.profit), formatGbp(moneyRound(week.profit - week.expenses)),
+      formatPct(week.cost ? week.profit / week.cost : null),
+      formatPct(listed ? week.sales / listed : null)
+    ];
+  });
+  var allTime = [
+    ['TOTAL REVENUE', formatGbp(totals.revenue)],
+    ['COST OF PRODUCTS SOLD', formatGbp(totals.costOfGoods)],
+    ['GROSS PROFIT', formatGbp(totals.grossProfit)],
+    ['GROSS ROI', formatPct(totals.roi)],
+    ['ITEMS SOLD', totals.salesCount != null ? String(totals.salesCount) : ''],
+    ['AVG SALE PRICE', formatGbp(totals.avgSell)],
+    ['STOCK SPEND', formatGbp(totals.spend)],
+    ['EXPENSES', formatGbp(totals.expenses)],
+    ['NET PROFIT', formatGbp(totals.netProfit)],
+    ['ACTIVE STOCK', totals.listedCount != null ? String(totals.listedCount) : ''],
+    ['INVENTORY COST (LISTED)', formatGbp(totals.listedCost)],
+    ['NOT LISTED', totals.notListedCount != null ? String(totals.notListedCount) : '']
+  ];
+  kpiRows = kpiRows.map(function (row, index) {
+    var side = allTime[index] || ['', ''];
+    return row.concat(['', side[0], side[1]]);
+  });
+
+  var spendRows = weeks.map(function (week) {
+    var buys = purchases.filter(function (row) { return inSpan(row.date, week.start, week.end); });
+    var est = sumField(buys, 'revenueEst');
+    var roi = week.spend ? (est - week.spend) / week.spend : null;
+    return [
+      formatUk(week.start), formatUk(week.end),
+      week.sheetGoal == null ? '' : formatGbp(week.sheetGoal),
+      formatGbp(week.spend), formatGbp(est), String(week.purchases),
+      formatPct(roi), week.sheetLeft == null ? '' : formatGbp(week.sheetLeft)
+    ];
+  });
+
+  var models = {};
+  function bucket(name) {
+    if (!models[name]) {
+      models[name] = {
+        model: name,
+        brand: String(name).split(' ')[0] || '',
+        bought: 0, listed: 0, sold: 0,
+        costSum: 0, costN: 0, saleSum: 0, saleN: 0, profitSum: 0, profitN: 0, daysSum: 0, daysN: 0
+      };
+    }
+    return models[name];
+  }
+  inventory.forEach(function (row) {
+    var item = bucket(modelName(row.item));
+    item.bought += 1;
+    if (row.listingDate) item.listed += 1;
+    if (row.statusClass === 'sold') item.sold += 1;
+    if (row.cost != null) { item.costSum += row.cost; item.costN += 1; }
+    if (row.statusClass === 'sold' && row.daysListed != null) { item.daysSum += row.daysListed; item.daysN += 1; }
+  });
+  sales.forEach(function (row) {
+    var item = bucket(modelName(row.item));
+    if (row.revenue != null) { item.saleSum += row.revenue; item.saleN += 1; }
+    if (row.profit != null) { item.profitSum += row.profit; item.profitN += 1; }
+  });
+  var productRows = Object.keys(models).map(function (key) { return models[key]; })
+    .filter(function (item) { return item.bought || item.sold; })
+    .sort(function (a, b) { return b.sold - a.sold || b.bought - a.bought; })
+    .map(function (item) {
+      return [
+        item.model, item.brand, String(item.bought), String(item.listed), String(item.sold),
+        formatPct(item.listed ? item.sold / item.listed : null),
+        formatGbp(item.costN ? item.costSum / item.costN : null),
+        formatGbp(item.saleN ? item.saleSum / item.saleN : null),
+        formatGbp(item.profitN ? item.profitSum / item.profitN : null),
+        item.daysN ? String(moneyRound(item.daysSum / item.daysN)) : ''
+      ];
+    });
+
+  return [
+    sheetFrom('Cashflow', ['MONTH START (12th)', 'MONTH END (11th)', 'REVENUE', 'COST OF PRODUCTS SOLD', 'GROSS PROFIT', 'ROI', 'STOCK PURCHASES', 'EXPENSES', 'TOTAL EXPENDITURE', 'NET CASHFLOW', 'ITEMS SOLD', 'ITEMS PURCHASED'], cashRows),
+    sheetFrom('KPI Dash', ['WEEK START', 'REVENUE', 'ITEMS SOLD', 'ASP', 'SPENDING', 'ITEMS PURCHASED', 'ACPI', 'GROSS PROF', 'NET PROF', 'ROI % (GROSS)', 'STR', '', 'ALL-TIME KPIs', ''], kpiRows),
+    sheetFrom('Spending', ['WEEK START', 'WEEK END', 'SPEND GOAL', 'ACT SPEND', 'EST REV', 'TOTAL ITEMS', 'EST ROI', 'LEFT VS GOAL'], spendRows),
+    sheetFrom('Product Performance', ['MODEL', 'BRAND', 'PAIRS BOUGHT', 'PAIRS LISTED', 'PAIRS SOLD', 'STR', 'AVG COP', 'AVG SALE', 'PROFIT / PAIR', 'AVG DAYS'], productRows)
+  ];
+}
+
+function applyIllustratedSheets(payload) {
+  var illustrated = illustrateSheets(payload);
+  var byName = {};
+  (payload.sheets || []).forEach(function (sheet) { byName[sheet.name] = sheet; });
+  illustrated.forEach(function (sheet) { byName[sheet.name] = sheet; });
+  payload.sheets = BOOK_TAB_NAMES.map(function (name) {
+    return byName[name] || { name: name, headers: [], rows: [], total: 0, truncated: false, missing: true };
+  });
+  return payload;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    BOOK_TAB_NAMES: BOOK_TAB_NAMES,
+    BUDGET_DEFAULTS: BUDGET_DEFAULTS,
+    addIsoDays: addIsoDays,
+    weekStartThursday: weekStartThursday,
+    monthWindow: monthWindow,
+    classifyStatus: classifyStatus,
+    budgetForSales: budgetForSales,
+    buildPayload: buildPayload,
+    illustrateSheets: illustrateSheets,
+    applyIllustratedSheets: applyIllustratedSheets,
+    presentSheet: presentSheet
+  };
+}
+/*__BOOKS_END__*/
+/*__SAMPLE_START__*/
+/**
+ * Fictional stock for the sample preview and screenshots.
+ * None of these pairs, sellers, or amounts are from WW Bookkeeping.
+ */
+var WW_SAMPLE = (function () {
+  function cell(value, display) {
+    return { v: value, d: display == null ? String(value == null ? '' : value) : display };
+  }
+  function txt(value) { return cell(value || '', value || ''); }
+  function blank() { return cell('', ''); }
+  function iso(value) {
+    if (!value) return blank();
+    var p = value.split('-');
+    return cell(value, p[2] + '/' + p[1] + '/' + p[0]);
+  }
+  function gbp(value) {
+    if (value == null || value === '') return blank();
+    return cell(value, '£' + Number(value).toFixed(2));
+  }
+  function num(value) {
+    if (value == null || value === '') return blank();
+    return cell(value, String(value));
+  }
+  function pack(rows) {
+    return {
+      values: rows.map(function (row) { return row.map(function (item) { return item.v; }); }),
+      display: rows.map(function (row) { return row.map(function (item) { return item.d; }); })
+    };
+  }
+
+  var pairs = [
+    ['1001', 'Northline Court - White - UK 8', "Men's", 'UK 8', 32, 'Sold', 'Vinted', '2026-10-16', '2026-10-18', '2026-10-24', 55, 58, 'Vinted', 'north.shop', 'Vinted (sample)', 6, 'A'],
+    ['1002', 'Harbour Shift - Navy - UK 7', "Women's", 'UK 7', 24, 'Sold', 'Depop', '2026-10-18', '2026-10-20', '2026-10-30', 48, 50, 'Depop', 'harbour.room', 'Depop (sample)', 10, 'A'],
+    ['1003', 'Fielding 90 - Grey - UK 9', "Men's", 'UK 9', 40, 'Sold', 'eBay', '2026-10-22', '2026-10-25', '2026-11-02', 75, 72, 'eBay', 'field.desk', 'eBay (sample)', 8, 'B'],
+    ['1004', 'Cinder Low - Black - UK 6', "Women's", 'UK 6', 18, 'Sold', 'Vinted', '2026-11-01', '2026-11-03', '2026-11-14', 36, 39, 'Vinted', 'cinder.lane', 'Vinted (sample)', 11, 'A'],
+    ['1005', 'Marrow Runner - Green - UK 10', "Men's", 'UK 10', 45, 'Sold', 'Depop', '2026-11-06', '2026-11-08', '2026-11-15', 80, 85, 'Depop', 'marrow.studio', 'Depop (sample)', 7, 'A'],
+    ['1006', 'Oak Lane - Cream - UK 5', "Women's", 'UK 5', 21, 'Sold', 'Vinted', '2026-11-10', '2026-11-12', '2026-11-16', 42, 44, 'Vinted', 'oak.shelf', 'Vinted (sample)', 4, 'B'],
+    ['1007', 'Pier 27 - Red - UK 8', "Men's", 'UK 8', 28, 'Sold', 'Vinted', '2026-11-13', '2026-11-14', '2026-11-18', 52, 55, 'Vinted', 'pier.market', 'Vinted (sample)', 4, 'A'],
+    ['1008', 'Lumen Trail - Blue - UK 9', "Men's", 'UK 9', 36, 'Sold', 'Depop', '2026-11-14', '2026-11-16', '2026-11-17', 64, 66, 'Depop', 'lumen.yard', 'Depop (sample)', 1, 'A'],
+    ['1009', 'Northline Court - Black - UK 7', "Women's", 'UK 7', 30, 'Available', 'Vinted, Depop', '2026-11-20', '2026-11-22', '', 58, null, '', 'north.shop', 'Vinted (sample)', 8, 'A'],
+    ['1010', 'Harbour Shift - Stone - UK 8', "Men's", 'UK 8', 27, 'Available', 'Vinted', '2026-11-21', '2026-11-23', '', 49, null, '', 'harbour.room', 'Depop (sample)', 7, 'B'],
+    ['1011', 'Fielding 90 - Navy - UK 6', "Women's", 'UK 6', 38, 'Available', 'Depop', '2026-11-23', '2026-11-25', '', 70, null, '', 'field.desk', 'Depop (sample)', 5, 'A'],
+    ['1012', 'Cinder Low - White - UK 9', "Men's", 'UK 9', 22, 'Not Listed', '', '2026-11-24', '', '', null, null, '', 'cinder.lane', 'Vinted (sample)', null, ''],
+    ['1013', 'Marrow Runner - Grey - UK 4', "Women's", 'UK 4', 19, 'Not Listed', '', '2026-11-27', '', '', null, null, '', 'marrow.studio', 'Vinted (sample)', null, ''],
+    ['1014', 'Oak Lane - Black - UK 11', "Men's", 'UK 11', 26, 'Not Listed', '', '2026-11-28', '', '', null, null, '', 'oak.shelf', 'eBay (sample)', null, ''],
+    ['1015', 'Pier 27 - Green - UK 7.5', "Women's", 'UK 7.5', 33, 'Available', 'eBay, Vinted', '2026-11-18', '2026-11-20', '', 60, null, '', 'pier.market', 'eBay (sample)', 10, 'A'],
+    ['1016', 'Lumen Trail - Grey - UK 10', "Men's", 'UK 10', 41, 'Sold', 'Vinted', '2026-11-25', '2026-11-26', '2026-11-29', 74, 76, 'Vinted', 'lumen.yard', 'Vinted (sample)', 3, 'B'],
+    ['1017', 'Northline Court - Green - UK 5', "Women's", 'UK 5', 20, 'Not Listed', '', '2026-11-29', '', '', null, null, '', 'north.shop', 'Depop (sample)', null, ''],
+    ['1018', 'Harbour Shift - Black - UK 9.5', "Men's", 'UK 9.5', 29, 'Sold', 'Depop', '2026-11-09', '2026-11-11', '2026-11-30', 54, 52, 'Depop', 'harbour.room', 'Depop (sample)', 19, 'A']
+  ].map(function (row) {
+    return {
+      sku: row[0], item: row[1], gender: row[2], size: row[3], cost: row[4], status: row[5],
+      platform: row[6], bought: row[7], listed: row[8], sold: row[9], listPrice: row[10],
+      sale: row[11], salePlatform: row[12], seller: row[13], channel: row[14], days: row[15], grade: row[16]
+    };
+  });
+
+  var inventory = [[
+    txt('SKU'), txt('ITEM'), txt('PURCHASE DATE'), txt('LISTING DATE'), txt('SALE DATE'),
+    txt('COST'), txt('DAYS LISTED'), txt('LISTED PRICE'), txt('STATUS'), txt('PLATFORM')
+  ]].concat(pairs.map(function (pair) {
+    return [
+      txt(pair.sku), txt(pair.item), iso(pair.bought), iso(pair.listed), iso(pair.sold),
+      gbp(pair.cost), num(pair.days), gbp(pair.listPrice), txt(pair.status), txt(pair.platform)
+    ];
+  }));
+
+  var profits = [[
+    txt('DATE'), txt('ITEM SOLD'), txt('PLATFORM'), txt('REVENUE'), txt('COST PRICE'),
+    txt('PROFIT'), txt('ROI'), txt('SKU')
+  ]].concat(pairs.filter(function (pair) { return pair.sale != null; }).map(function (pair) {
+    return [
+      iso(pair.sold), txt(pair.item), txt(pair.salePlatform), gbp(pair.sale), gbp(pair.cost),
+      blank(), blank(), txt(pair.sku)
+    ];
+  }));
+
+  var purchases = [[
+    txt('DATE'), txt('TYPE'), txt('PRODUCT'), txt('SIZE'), txt('GENDER'), txt('TOTAL COST'),
+    txt('REVENUE EST (TOTAL)'), txt('PROFIT EST'), txt('ROI EST'), txt('GRADE'), txt('SELLER'),
+    txt('BOUGHT ON'), txt('INVOICE'), txt('SKU')
+  ]].concat(pairs.map(function (pair) {
+    return [
+      iso(pair.bought), txt('Single'), txt(pair.item), txt(pair.size), txt(pair.gender), gbp(pair.cost),
+      gbp(pair.listPrice), blank(), blank(), txt(pair.grade), txt(pair.seller), txt(pair.channel),
+      txt('https://example.com/order/' + pair.sku), txt(pair.sku)
+    ];
+  }));
+
+  var expenses = [[
+    txt('DATE'), txt('EXPENSE'), txt('CATEGORY'), txt('COST'), txt('PAYMENT METHOD'), txt('NOTES')
+  ]].concat([
+    ['2026-10-20', 'Storage boxes', 'Other', 40, 'Card', 'One-off'],
+    ['2026-11-12', 'Photo backdrop', 'Other', 16, 'Card', 'One-off'],
+    ['2026-11-12', 'Listing tool', 'Subscriptions/apps', 18, 'Card', 'Sample monthly'],
+    ['2026-11-20', 'Postage', 'Postage', 12, 'Card', ''],
+    ['2026-11-27', 'Mailers', 'Postage', 8, 'Card', '']
+  ].map(function (row) {
+    return [iso(row[0]), txt(row[1]), txt(row[2]), gbp(row[3]), txt(row[4]), txt(row[5])];
+  }));
+
+  var spending = [[txt('WEEK START'), txt('WEEK END'), txt('SPEND GOAL')]].concat(
+    ['2026-10-15', '2026-10-22', '2026-10-29', '2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26'].map(function (start) {
+      return [iso(start), blank(), gbp(250)];
+    })
+  );
+
+  function headerOnly(headers) {
+    return pack([headers.map(txt)]);
+  }
+
+  return {
+    today: '2026-11-30',
+    updatedLondon: '30 Nov 2026, 09:00',
+    recent: [
+      { timeLondon: '2026-11-29 18:04:00', sku: '1016', title: 'Lumen Trail Grey', price: '74', size: 'UK 10', gender: "Men's", destinations: ['Vinted'], photoCount: 4, folders: [] },
+      { timeLondon: '2026-11-28 11:20:00', sku: '1014', title: 'Oak Lane Black', price: '48', size: 'UK 11', gender: "Men's", destinations: ['eBay & Depop'], photoCount: 6, folders: [] }
+    ],
+    tabs: {
+      'Inventory Tracker': pack(inventory),
+      'Item Profits': pack(profits),
+      Purchases: pack(purchases),
+      Expenses: pack(expenses),
+      Spending: pack(spending),
+      Cashflow: headerOnly(['MONTH START (12th)', 'MONTH END (11th)', 'REVENUE']),
+      'KPI Dash': headerOnly(['WEEK START', 'REVENUE']),
+      'Product Performance': headerOnly(['MODEL', 'BRAND'])
+    }
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = WW_SAMPLE;
+/*__SAMPLE_END__*/
+/*__CLIENT_START__*/
+var VIEWS = ['home', 'stock', 'upload', 'sales', 'purchases', 'budget', 'expenses', 'books', 'more'];
+var NAV = [
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'stock', label: 'Stock', icon: 'box' },
+  { id: 'upload', label: 'Upload', icon: 'camera' },
+  { id: 'sales', label: 'Sales', icon: 'tag' },
+  { id: 'purchases', label: 'Purchases', icon: 'bag' },
+  { id: 'budget', label: 'Budget', icon: 'wallet' },
+  { id: 'expenses', label: 'Expenses', icon: 'card' },
+  { id: 'books', label: 'Books', icon: 'grid' }
+];
+var TABS = [
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'stock', label: 'Stock', icon: 'box' },
+  { id: 'upload', label: 'Upload', icon: 'camera' },
+  { id: 'sales', label: 'Sales', icon: 'tag' },
+  { id: 'more', label: 'More', icon: 'more' }
+];
+var MORE = [
+  { id: 'purchases', label: 'Purchases', note: 'Pairs bought and what they cost', icon: 'bag' },
+  { id: 'budget', label: 'Budget', note: 'This week’s allowance and what is left', icon: 'wallet' },
+  { id: 'expenses', label: 'Expenses', note: 'Costs that are not stock', icon: 'card' },
+  { id: 'books', label: 'Books', note: 'The spreadsheet, read-only', icon: 'grid' }
+];
+var TITLES = {
+  home: 'Overview', stock: 'Stock', upload: 'Upload', sales: 'Sales',
+  purchases: 'Purchases', budget: 'Budget', expenses: 'Expenses', books: 'Books', more: 'More'
+};
+var ICONS = {
+  home: '<path d="M4 10.5 12 4l8 6.5"/><path d="M7 10.5V20h10V10.5"/>',
+  box: '<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
+  bag: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h3"/>',
+  card: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
+  grid: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+  more: '<circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/>'
+};
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+var state = {
+  view: 'home',
+  demo: false,
+  loading: true,
+  refreshing: false,
+  error: '',
+  books: null,
+  config: null,
+  items: [],
+  selected: null,
+  photos: [],
+  photoSeq: 0,
+  preparing: 0,
+  busy: false,
+  showAll: false,
+  stockError: '',
+  stockLoading: true,
+  stockFilter: 'onhand',
+  bookTab: 'Inventory Tracker',
+  q: {}
+};
+var els = {};
+
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+}
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function money(n) {
+  if (n == null || n === '' || !isFinite(Number(n))) return '—';
+  var v = Number(n);
+  var abs = Math.abs(v).toFixed(2);
+  var parts = abs.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (v < 0 ? '-£' : '£') + parts.join('.');
+}
+function pct(ratio) {
+  if (ratio == null || !isFinite(Number(ratio))) return '—';
+  return (Number(ratio) * 100).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+}
+function prettyDate(iso) {
+  if (!iso) return '—';
+  var p = String(iso).split('-');
+  if (p.length < 3) return esc(iso);
+  return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+}
+function shortDate(iso) {
+  var p = String(iso).split('-');
+  return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1];
+}
+function rangeLabel(start, end) {
+  if (!start) return '';
+  var a = start.split('-');
+  var b = (end || start).split('-');
+  var left = Number(a[2]) + ' ' + MONTHS[Number(a[1]) - 1];
+  var right = Number(b[2]) + ' ' + MONTHS[Number(b[1]) - 1];
+  if (a[0] === b[0]) return left + ' – ' + right + ' ' + b[0];
+  return left + ' ' + a[0] + ' – ' + right + ' ' + b[0];
+}
+function weekdayName(iso) {
+  var p = String(iso || '').split('-');
+  var dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+  return WEEKDAYS[dt.getUTCDay()] || '';
+}
+function pairs(n) { return n + (n === 1 ? ' pair' : ' pairs'); }
+function isView(id) { return VIEWS.indexOf(id) !== -1; }
+function isDemo() { return /(?:\?|&)demo=1(?:&|$)/.test(location.search); }
+function safeUrl(url) {
+  return typeof url === 'string' && /^https:\/\/[^\s<>"]+$/i.test(url) ? url : '';
+}
+function safeDriveUrl(url) {
+  return typeof url === 'string' && /^https:\/\/drive\.google\.com\//.test(url) ? url : '';
+}
+
+function show(id) {
+  if (!isView(id)) id = 'home';
+  state.view = id;
+  if (location.hash !== '#' + id) location.hash = id;
+  paint();
+  window.scrollTo(0, 0);
+}
+
+function paint() {
+  renderChrome();
+  var upload = document.getElementById('uploadMount');
+  var content = document.getElementById('content');
+  if (state.view === 'upload') {
+    content.hidden = true;
+    upload.hidden = false;
+  } else {
+    upload.hidden = true;
+    content.hidden = false;
+    content.innerHTML = renderView();
+  }
+}
+
+function renderChrome() {
+  document.getElementById('pageTitle').textContent = TITLES[state.view] || 'Wearwhile';
+  document.getElementById('when').textContent = whenText();
+  document.getElementById('samplePill').hidden = !state.demo;
+  document.getElementById('demoNote').hidden = !state.demo;
+  document.getElementById('sideNav').innerHTML = NAV.map(function (item) {
+    var active = state.view === item.id;
+    return '<button type="button" data-go="' + item.id + '"' + (active ? ' class="active" aria-current="page"' : '') + '>' + icon(item.icon) + esc(item.label) + '</button>';
+  }).join('');
+  document.getElementById('tabbar').innerHTML = TABS.map(function (item) {
+    var active = item.id === 'more'
+      ? ['purchases', 'budget', 'expenses', 'books', 'more'].indexOf(state.view) !== -1
+      : state.view === item.id;
+    return '<button type="button" data-go="' + item.id + '"' + (active ? ' class="active" aria-current="page"' : '') + '>' + icon(item.icon) + esc(item.label) + '</button>';
+  }).join('');
+  setReloadLabel();
+}
+
+function whenText() {
+  if (state.loading) return 'Loading your books…';
+  if (!state.books) return '';
+  var updated = state.books.updatedLondon ? 'Updated ' + state.books.updatedLondon : '';
+  var day = state.books.today ? weekdayName(state.books.today) + ' ' + prettyDate(state.books.today) : '';
+  return [day, updated].filter(Boolean).join(' · ');
+}
+function setReloadLabel() {
+  var button = document.getElementById('reload');
+  button.textContent = state.refreshing ? 'Refreshing…' : 'Refresh';
+  button.disabled = state.refreshing;
+}
+
+function renderView() {
+  if (state.view === 'home') return renderHome();
+  if (state.view === 'stock') return renderStock();
+  if (state.view === 'sales') return renderSales();
+  if (state.view === 'purchases') return renderPurchases();
+  if (state.view === 'budget') return renderBudget();
+  if (state.view === 'expenses') return renderExpenses();
+  if (state.view === 'books') return renderBooks();
+  if (state.view === 'more') return renderMore();
+  return renderHome();
+}
+function notReady() {
+  if (state.loading) return skeleton(4);
+  if (state.error) return errorCard(state.error);
+  return errorCard('The books have not loaded.');
+}
+function skeleton(n) {
+  var html = '';
+  for (var i = 0; i < n; i++) html += '<div class="skeleton"></div>';
+  return html;
+}
+function errorCard(message) {
+  return '<div class="error-card"><p>' + esc(message) + '</p><button type="button" class="btn" data-action="reload">Try again</button></div>';
+}
+function backLink() {
+  return '<button type="button" class="back" data-go="more">More</button>';
+}
+function ruleSentence(rule) {
+  rule = rule || { base: 250, bonus: 50, every: 5 };
+  return money(rule.base) + ' a week, Thursday to Wednesday, plus ' + money(rule.bonus) + ' for every ' + rule.every + ' sales in that week.';
+}
+
+function renderHome() {
+  if (!state.books) return notReady();
+  var books = state.books;
+  var totals = books.totals;
+  var week = books.thisWeek;
+  return [
+    warningNote(),
+    '<div class="split">',
+      renderHero(week, books.rule),
+      renderMonth(books.thisMonth),
+    '</div>',
+    '<section class="stats">',
+      stat('Revenue', money(totals.revenue), totals.salesCount + ' sales'),
+      stat('Gross profit', money(totals.grossProfit), pct(totals.grossMargin) + ' margin · ' + pct(totals.roi) + ' ROI'),
+      stat('Net profit', money(totals.netProfit), 'After expenses'),
+      stat('Average sell', money(totals.avgSell), 'Average buy ' + money(totals.avgBuy)),
+      stat('On hand', String(totals.onHandCount), totals.listedCount + ' listed · ' + totals.notListedCount + ' not listed'),
+      stat('Stock cost', money(totals.onHandCost), 'Listed at ' + money(totals.listedValue)),
+      stat('Spend', money(totals.spend), totals.purchaseCount + ' purchases'),
+      stat('Expenses', money(totals.expenses), 'All time'),
+    '</section>',
+    '<section class="panel"><h2>Revenue and profit</h2>',
+      legend([['#1c2430', 'Revenue'], ['#0f766e', 'Gross profit']]),
+      groupedBars(chartWeeks(), [
+        { key: 'revenue', label: 'Revenue', color: '#1c2430' },
+        { key: 'profit', label: 'Gross profit', color: '#0f766e' }
+      ], 'Weekly revenue and gross profit'),
+    '</section>',
+    '<section class="panel"><h2>Spend and budget</h2>',
+      legend([['#57534e', 'Spent'], ['#c4bdb4', 'Budget']]),
+      groupedBars(chartWeeks(), [
+        { key: 'spend', label: 'Spent', color: '#57534e' },
+        { key: 'budget', label: 'Budget', color: '#c4bdb4' }
+      ], 'Weekly spend and budget'),
+    '</section>',
+    '<div class="split">',
+      '<section class="panel"><h2>Not listed</h2>', renderToList(), '</section>',
+      '<section class="panel"><h2>Latest sales</h2>', renderLatestSales(), '</section>',
+    '</div>',
+    howCounted()
+  ].join('');
+}
+function stat(label, value, sub) {
+  return '<article class="stat"><p>' + esc(label) + '</p><strong>' + value + '</strong><span>' + esc(sub || '') + '</span></article>';
+}
+function legend(items) {
+  return '<p class="legend">' + items.map(function (item) {
+    return '<span><b style="background:' + item[0] + '"></b>' + esc(item[1]) + '</span>';
+  }).join('') + '</p>';
+}
+function renderHero(week, rule) {
+  var over = week.left < 0;
+  var width = week.budget > 0 ? Math.max(0, Math.min(100, Math.round(week.spend / week.budget * 100))) : 0;
+  var dots = '';
+  for (var i = 0; i < week.every; i++) dots += '<i' + (i < week.toward ? ' class="on"' : '') + '></i>';
+  var days = week.daysLeft + (week.daysLeft === 1 ? ' day left' : ' days left');
+  return [
+    '<section class="week-hero">',
+      '<p class="kicker">This week · ' + esc(rangeLabel(week.start, week.end)) + '</p>',
+      '<p class="hero-num">' + money(Math.abs(week.left)) + (over ? ' over' : ' left') + '</p>',
+      '<p class="hero-sub">' + money(week.spend) + ' spent of ' + money(week.budget) + ' · ' + esc(days) + ' · ' + week.sales + ' sales</p>',
+      '<div class="meter' + (over ? ' over' : '') + '" role="img" aria-label="' + width + ' percent of the budget spent"><span style="width:' + width + '%"></span></div>',
+      '<div class="dots" aria-hidden="true">' + dots + '</div>',
+      '<p class="rule">' + esc(bonusCopy(week)) + '</p>',
+      '<p class="rule">' + esc(ruleSentence(rule)) + '</p>',
+    '</section>'
+  ].join('');
+}
+function bonusCopy(week) {
+  var toward = week.toward + ' of ' + week.every + ' sales toward the next ' + money(week.bonusEach);
+  if (week.sets > 0) return money(week.bonus) + ' added for ' + (week.sets * week.every) + ' sales. ' + toward + '.';
+  return toward + '.';
+}
+function renderMonth(month) {
+  return [
+    '<section class="panel">',
+      '<h2>This month</h2>',
+      '<p class="kicker">' + esc(rangeLabel(month.start, month.end)) + ' · 12th to the 11th</p>',
+      statLine('Revenue', money(month.revenue)),
+      statLine('Stock spend', money(month.spend)),
+      statLine('Expenses', money(month.expenses)),
+      statLine('Cash left', money(month.netCashflow)),
+      '<p class="note">Cash left is sales money in, minus stock bought and expenses. It is not the same as profit.</p>',
+    '</section>'
+  ].join('');
+}
+function statLine(label, value) {
+  return '<div class="month-row"><span>' + esc(label) + '</span><strong>' + value + '</strong></div>';
+}
+function chartWeeks() {
+  return (state.books.weeks || []).slice(-8).map(function (week) {
+    return { label: shortDate(week.start), revenue: week.revenue, profit: week.profit, spend: week.spend, budget: week.budget };
+  });
+}
+function groupedBars(rows, series, label) {
+  if (!rows.length) return '<p class="empty">Nothing to chart yet.</p>';
+  var width = Math.max(560, rows.length * 76);
+  var height = 220;
+  var padL = 44;
+  var padR = 8;
+  var padT = 12;
+  var padB = 32;
+  var max = 1;
+  rows.forEach(function (row) {
+    series.forEach(function (item) {
+      var n = Number(row[item.key]) || 0;
+      if (n > max) max = n;
+    });
+  });
+  var innerW = width - padL - padR;
+  var innerH = height - padT - padB;
+  var groupW = innerW / rows.length;
+  var barW = Math.min(14, (groupW - 18) / series.length);
+  var parts = ['<div class="chart-scroll"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + esc(label) + '">'];
+  for (var g = 0; g <= 3; g++) {
+    var y = padT + innerH - (innerH * g / 3);
+    var val = max * g / 3;
+    parts.push('<line class="grid" x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '"/>');
+    parts.push('<text class="axis" x="' + (padL - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(axisMoney(val)) + '</text>');
+  }
+  rows.forEach(function (row, i) {
+    series.forEach(function (item, si) {
+      var n = Math.max(0, Number(row[item.key]) || 0);
+      var bh = innerH * (n / max);
+      var x = padL + i * groupW + (groupW - series.length * barW - (series.length - 1) * 3) / 2 + si * (barW + 3);
+      var y = padT + innerH - bh;
+      parts.push('<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(bh, 0).toFixed(1) + '" rx="3" fill="' + item.color + '"><title>' + esc(item.label + ' ' + money(row[item.key])) + '</title></rect>');
+    });
+    parts.push('<text class="axis" x="' + (padL + i * groupW + groupW / 2) + '" y="' + (height - 10) + '" text-anchor="middle">' + esc(row.label) + '</text>');
+  });
+  parts.push('</svg></div>');
+  return parts.join('');
+}
+function axisMoney(n) {
+  if (n >= 1000) return '£' + (n / 1000).toFixed(1) + 'k';
+  return '£' + Math.round(n);
+}
+function renderToList() {
+  var rows = (state.books.inventory || []).filter(function (row) { return row.statusClass === 'notListed'; }).slice(0, 4);
+  if (!rows.length) return '<p class="empty">Everything on hand is listed.</p>';
+  return rows.map(function (row) {
+    return '<button type="button" class="pair" data-go="stock" data-filter="notListed"><span><strong>' + esc(row.sku || 'No SKU') + ' · ' + esc(row.item) + '</strong><span>' + esc(row.size || '') + ' · ' + money(row.cost) + '</span></span></button>';
+  }).join('') + '<p class="note">' + state.books.totals.notListedCount + ' not listed. <button type="button" class="text-button" data-go="stock" data-filter="notListed">Show stock</button></p>';
+}
+function renderLatestSales() {
+  var rows = (state.books.sales || []).slice().sort(byDateDesc).slice(0, 4);
+  if (!rows.length) return '<p class="empty">No sales in the sheet yet.</p>';
+  return rows.map(function (row) {
+    var profit = row.profit == null ? '' : money(row.profit);
+    return '<div class="month-row"><span><strong>' + esc(row.item || row.sku || 'Sale') + '</strong><span class="meta">' + esc(prettyDate(row.date)) + ' · ' + esc(row.platform || '') + '</span></span><strong class="' + ((row.profit || 0) < 0 ? 'down' : 'up') + '">' + profit + '</strong></div>';
+  }).join('');
+}
+function warningNote() {
+  var list = (state.books && state.books.warnings) || [];
+  if (!list.length) return '';
+  return '<p class="note">' + esc(list.join(' ')) + '</p>';
+}
+function howCounted() {
+  return [
+    '<details class="how panel"><summary>How this is counted</summary>',
+    '<p>Revenue, cost, and profit come from Item Profits. Spend comes from Purchases. Expenses come from the Expenses tab. On hand is Available plus Not listed. Listed means the status Available.</p>',
+    '<p>Gross profit is the sale price minus what that pair cost. Net profit is gross profit minus expenses. Stock you still hold is not treated as a loss.</p>',
+    '<p>The week runs Thursday to Wednesday. The month runs from the 12th to the 11th, same as the Cashflow tab. ' + esc(ruleSentence(state.books.rule)) + ' The Spending tab’s own goal is shown as well when it is filled in.</p>',
+    '</details>'
+  ].join('');
+}
+
+function renderStock() {
+  if (!state.books) return notReady();
+  var counts = stockCounts();
+  return [
+    '<div class="chips">',
+      stockChip('all', 'All', counts.all),
+      stockChip('onhand', 'On hand', counts.onhand),
+      stockChip('listed', 'Listed', counts.listed),
+      stockChip('notListed', 'Not listed', counts.notListed),
+      stockChip('sold', 'Sold', counts.sold),
+    '</div>',
+    searchBox('Search SKU, shoe, or platform'),
+    '<p class="result-line" id="resultCount">' + esc(resultCountText()) + '</p>',
+    '<div id="results">' + renderResults() + '</div>'
+  ].join('');
+}
+function stockChip(id, label, count) {
+  var on = state.stockFilter === id ? ' on' : '';
+  return '<button type="button" class="chip-btn' + on + '" data-filter="' + id + '">' + esc(label) + ' ' + count + '</button>';
+}
+function stockCounts() {
+  var rows = state.books.inventory || [];
+  return {
+    all: rows.length,
+    onhand: rows.filter(isOnHand).length,
+    listed: rows.filter(function (row) { return row.statusClass === 'listed'; }).length,
+    notListed: rows.filter(function (row) { return row.statusClass === 'notListed'; }).length,
+    sold: rows.filter(function (row) { return row.statusClass === 'sold'; }).length
+  };
+}
+function isOnHand(row) {
+  return row.statusClass === 'listed' || row.statusClass === 'notListed' || row.statusClass === 'onHand';
+}
+function filteredInventory() {
+  var rows = (state.books.inventory || []).filter(function (row) {
+    if (state.stockFilter === 'onhand') return isOnHand(row);
+    if (state.stockFilter === 'listed') return row.statusClass === 'listed';
+    if (state.stockFilter === 'notListed') return row.statusClass === 'notListed';
+    if (state.stockFilter === 'sold') return row.statusClass === 'sold';
+    return true;
+  });
+  return filterQuery(rows, ['sku', 'item', 'status', 'platform', 'size']);
+}
+
+function renderSales() {
+  if (!state.books) return notReady();
+  return searchBox('Search sales') + '<p class="result-line" id="resultCount">' + esc(resultCountText()) + '</p><div id="results">' + renderResults() + '</div>';
+}
+function renderPurchases() {
+  if (!state.books) return notReady();
+  return backLink() + searchBox('Search purchases') + '<p class="result-line" id="resultCount">' + esc(resultCountText()) + '</p><div id="results">' + renderResults() + '</div>';
+}
+function renderExpenses() {
+  if (!state.books) return notReady();
+  var rows = state.books.expenses || [];
+  var cats = {};
+  rows.forEach(function (row) {
+    var key = row.category || 'Uncategorised';
+    cats[key] = (cats[key] || 0) + (row.cost || 0);
+  });
+  var summary = Object.keys(cats).sort().map(function (key) {
+    return statLine(key, money(cats[key]));
+  }).join('');
+  return backLink() + '<section class="panel" style="margin-top:0"><h2>By category</h2>' + (summary || '<p class="empty">No expenses yet.</p>') + statLine('Total', money(state.books.totals.expenses)) + '</section>' + searchBox('Search expenses') + '<div id="results">' + renderResults() + '</div>';
+}
+function renderBudget() {
+  if (!state.books) return notReady();
+  var books = state.books;
+  var week = books.thisWeek;
+  var rows = (books.weeks || []).slice().reverse();
+  var body = rows.map(function (item) {
+    return '<tr><td>' + esc(rangeLabel(item.start, item.end)) + '</td><td class="num">' + item.sales + '</td><td class="num">' + money(item.budget) + '</td><td class="num">' + money(item.spend) + '</td><td class="num ' + (item.left < 0 ? 'down' : '') + '">' + money(item.left) + '</td><td class="num">' + (item.sheetGoal == null ? '—' : money(item.sheetGoal)) + '</td></tr>';
+  }).join('');
+  var cards = rows.map(function (item) {
+    return '<article class="card"><div class="card-top"><strong>' + esc(rangeLabel(item.start, item.end)) + '</strong><strong>' + money(item.left) + ' left</strong></div><p class="meta">' + item.sales + ' sales · budget ' + money(item.budget) + ' · spent ' + money(item.spend) + '</p><p class="meta">Goal in the books ' + (item.sheetGoal == null ? '—' : money(item.sheetGoal)) + '</p></article>';
+  }).join('');
+  var goalNote = week.sheetGoal == null ? '' : '<p class="note">The Spending tab has ' + money(week.sheetGoal) + ' as this week’s goal' + (Math.abs(week.sheetGoal - week.budget) > 0.009 ? ', before the sales bonus.' : '.') + '</p>';
+  return [
+    backLink(),
+    renderHero(week, books.rule),
+    goalNote,
+    '<section class="panel"><h2>Recent weeks</h2>',
+    '<div class="only-mobile">' + (cards || '<p class="empty">No weeks yet.</p>') + '</div>',
+    '<div class="only-desktop table-wrap"><table><thead><tr><th>Week</th><th class="num">Sales</th><th class="num">Budget</th><th class="num">Spent</th><th class="num">Left</th><th class="num">Goal in the books</th></tr></thead><tbody>',
+    body || '<tr><td colspan="6">No weeks yet.</td></tr>',
+    '</tbody></table></div>',
+    '<p class="note">Spent is the Purchases total for that Thursday-to-Wednesday week. Budget adds ' + money(books.rule.bonus) + ' for every ' + books.rule.every + ' sales in the same week. Goal in the books is the SPEND GOAL cell, when the sheet has one.</p>',
+    '</section>'
+  ].join('');
+}
+function renderBooks() {
+  if (!state.books) return notReady();
+  var sheets = state.books.sheets || [];
+  var current = sheets.filter(function (sheet) { return sheet.name === state.bookTab; })[0] || sheets[0];
+  if (current) state.bookTab = current.name;
+  var chips = sheets.map(function (sheet) {
+    var on = sheet.name === state.bookTab ? ' on' : '';
+    return '<button type="button" class="chip-btn' + on + '" data-book="' + esc(sheet.name) + '">' + esc(sheet.name) + '</button>';
+  }).join('');
+  var link = sheetLink();
+  return backLink() + '<p class="note">Read-only. The bookkeeping bot still owns this spreadsheet. Nothing here changes it.' + (link ? ' ' + link : '') + '</p><div class="chips">' + chips + '</div>' + searchBox('Search this tab') + '<p class="result-line" id="resultCount">' + esc(resultCountText()) + '</p><div id="results">' + renderResults() + '</div>';
+}
+function sheetLink() {
+  var url = state.books && safeUrl(state.books.sheetUrl);
+  if (!url || url.indexOf('https://docs.google.com/spreadsheets/') !== 0) return '';
+  return '<a class="text-link" href="' + esc(url) + '" target="_blank" rel="noopener">Open the spreadsheet</a>';
+}
+function renderMore() {
+  return '<div class="menu">' + MORE.map(function (item) {
+    return '<button type="button" class="menu-item" data-go="' + item.id + '">' + icon(item.icon) + '<span><strong>' + esc(item.label) + '</strong><span>' + esc(item.note) + '</span></span></button>';
+  }).join('') + '</div>';
+}
+
+function searchBox(placeholder) {
+  return '<label class="search"><span class="sr">Search</span><input id="q" type="search" enterkeyhint="search" placeholder="' + esc(placeholder) + '" value="' + esc(state.q[state.view] || '') + '"></label>';
+}
+function query() { return String(state.q[state.view] || '').trim().toLowerCase(); }
+function filterQuery(rows, keys) {
+  var q = query();
+  if (!q) return rows;
+  return rows.filter(function (row) {
+    return keys.map(function (key) { return row[key] || ''; }).join(' ').toLowerCase().indexOf(q) !== -1;
+  });
+}
+function byDateDesc(a, b) {
+  if (a.date === b.date) return (b.rowNumber || 0) - (a.rowNumber || 0);
+  return a.date < b.date ? 1 : -1;
+}
+function resultCountText() {
+  if (state.view === 'stock') return pairs(filteredInventory().length);
+  if (state.view === 'sales') return filteredSales().length + ' sales';
+  if (state.view === 'purchases') return filteredPurchases().length + ' purchases';
+  if (state.view === 'books') {
+    var shown = bookRows().rows.length;
+    var total = bookRows().total;
+    return shown + (shown === total ? '' : ' of ' + total) + ' rows';
+  }
+  return '';
+}
+function filteredSales() {
+  return filterQuery((state.books.sales || []).slice().sort(byDateDesc), ['date', 'item', 'platform', 'sku']);
+}
+function filteredPurchases() {
+  return filterQuery((state.books.purchases || []).slice().sort(byDateDesc), ['date', 'product', 'size', 'gender', 'seller', 'boughtOn', 'sku', 'grade']);
+}
+function bookRows() {
+  var sheet = (state.books.sheets || []).filter(function (item) { return item.name === state.bookTab; })[0];
+  if (!sheet || sheet.missing) return { headers: [], rows: [], total: 0, missing: true, truncated: false };
+  var q = query();
+  var rows = sheet.rows || [];
+  if (q) rows = rows.filter(function (row) { return row.join(' ').toLowerCase().indexOf(q) !== -1; });
+  return { headers: sheet.headers || [], rows: rows, total: (sheet.rows || []).length, missing: false, truncated: sheet.truncated };
+}
+function renderResults() {
+  if (state.view === 'stock') return renderStockResults(filteredInventory());
+  if (state.view === 'sales') return renderSaleResults(filteredSales());
+  if (state.view === 'purchases') return renderPurchaseResults(filteredPurchases());
+  if (state.view === 'expenses') return renderExpenseResults(filterQuery((state.books.expenses || []).slice().sort(byDateDesc), ['date', 'expense', 'category', 'notes', 'paymentMethod']));
+  if (state.view === 'books') return renderBookTable(bookRows());
+  return '';
+}
+function badge(status, statusClass) {
+  var known = { listed: 1, notListed: 1, sold: 1, onHand: 1, other: 1 };
+  var kind = known[statusClass] ? statusClass : 'other';
+  return '<span class="badge badge-' + kind + '">' + esc(status || 'No status') + '</span>';
+}
+function renderStockResults(rows) {
+  if (!rows.length) return '<p class="empty">Nothing in this filter.</p>';
+  var shown = rows.slice(0, 300);
+  var cards = shown.map(function (row) {
+    var price = row.listedPrice != null ? ' · listed ' + money(row.listedPrice) : '';
+    var days = row.statusClass === 'listed' && row.daysListed != null ? ' · ' + row.daysListed + ' days listed' : '';
+    return '<article class="card"><div class="card-top"><span class="sku-code">' + esc(row.sku || 'No SKU') + '</span>' + badge(row.status, row.statusClass) + '</div><h3>' + esc(row.item || 'Untitled') + '</h3><p class="meta">' + esc(row.size || 'Size not in the name') + ' · cost ' + money(row.cost) + price + '</p><p class="meta">' + esc(row.platform || 'No platform') + ' · Bought ' + esc(prettyDate(row.purchaseDate)) + days + '</p></article>';
+  }).join('');
+  var head = '<tr><th>SKU</th><th>Item</th><th>Status</th><th class="num">Cost</th><th class="num">Listed</th><th>Platform</th><th>Bought</th><th>Listed on</th><th>Sold</th></tr>';
+  var body = shown.map(function (row) {
+    return '<tr><td>' + esc(row.sku) + '</td><td class="wrap">' + esc(row.item) + '</td><td>' + badge(row.status, row.statusClass) + '</td><td class="num">' + money(row.cost) + '</td><td class="num">' + money(row.listedPrice) + '</td><td>' + esc(row.platform) + '</td><td>' + esc(prettyDate(row.purchaseDate)) + '</td><td>' + esc(prettyDate(row.listingDate)) + '</td><td>' + esc(prettyDate(row.saleDate)) + '</td></tr>';
+  }).join('');
+  var more = rows.length > shown.length ? '<p class="note">Showing the first ' + shown.length + '. Search to narrow the list.</p>' : '';
+  return '<div class="only-mobile">' + cards + '</div><div class="only-desktop table-wrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + more;
+}
+function renderSaleResults(rows) {
+  if (!rows.length) return '<p class="empty">No sales match.</p>';
+  var cards = rows.slice(0, 300).map(function (row) {
+    return '<article class="card"><div class="card-top"><span>' + esc(prettyDate(row.date)) + '</span>' + badge(row.platform || 'Sale', 'listed') + '</div><h3>' + esc(row.item || row.sku) + '</h3><p class="meta">' + esc(row.sku || '') + ' · ' + money(row.revenue) + ' sale · ' + money(row.cost) + ' cost</p><p class="meta ' + ((row.profit || 0) < 0 ? 'down' : 'up') + '">' + money(row.profit) + ' profit · ' + pct(row.roi) + ' ROI</p></article>';
+  }).join('');
+  var body = rows.slice(0, 300).map(function (row) {
+    return '<tr><td>' + esc(prettyDate(row.date)) + '</td><td>' + esc(row.sku) + '</td><td class="wrap">' + esc(row.item) + '</td><td>' + esc(row.platform) + '</td><td class="num">' + money(row.revenue) + '</td><td class="num">' + money(row.cost) + '</td><td class="num">' + money(row.profit) + '</td><td class="num">' + pct(row.roi) + '</td></tr>';
+  }).join('');
+  return '<div class="only-mobile">' + cards + '</div><div class="only-desktop table-wrap"><table><thead><tr><th>Date</th><th>SKU</th><th>Item</th><th>Platform</th><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">ROI</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+function renderPurchaseResults(rows) {
+  if (!rows.length) return '<p class="empty">No purchases match.</p>';
+  var cards = rows.slice(0, 300).map(function (row) {
+    var link = safeUrl(row.invoice);
+    var invoice = link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">Invoice</a>' : '';
+    return '<article class="card"><div class="card-top"><span class="sku-code">' + esc(row.sku || '') + '</span><span>' + esc(prettyDate(row.date)) + '</span></div><h3>' + esc(row.product || 'Purchase') + '</h3><p class="meta">' + esc(row.size || '') + ' · ' + esc(row.gender || '') + ' · ' + money(row.totalCost) + '</p><p class="meta">' + esc(row.seller || '') + ' · ' + esc(row.boughtOn || '') + (invoice ? ' · ' + invoice : '') + '</p></article>';
+  }).join('');
+  var body = rows.slice(0, 300).map(function (row) {
+    return '<tr><td>' + esc(prettyDate(row.date)) + '</td><td>' + esc(row.sku) + '</td><td class="wrap">' + esc(row.product) + '</td><td>' + esc(row.size) + '</td><td>' + esc(row.gender) + '</td><td class="num">' + money(row.totalCost) + '</td><td>' + esc(row.seller) + '</td><td>' + esc(row.boughtOn) + '</td></tr>';
+  }).join('');
+  return '<div class="only-mobile">' + cards + '</div><div class="only-desktop table-wrap"><table><thead><tr><th>Date</th><th>SKU</th><th>Product</th><th>Size</th><th>Gender</th><th class="num">Cost</th><th>Seller</th><th>Bought on</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+function renderExpenseResults(rows) {
+  if (!rows.length) return '<p class="empty">No expenses match.</p>';
+  return rows.map(function (row) {
+    return '<article class="card"><div class="card-top"><strong>' + esc(row.expense || 'Expense') + '</strong><strong>' + money(row.cost) + '</strong></div><p class="meta">' + esc(prettyDate(row.date)) + ' · ' + esc(row.category || '') + ' · ' + esc(row.paymentMethod || '') + '</p><p class="meta">' + esc(row.notes || '') + '</p></article>';
+  }).join('');
+}
+function renderBookTable(sheet) {
+  if (sheet.missing) return '<p class="empty">This tab is not in the spreadsheet.</p>';
+  if (!sheet.headers.length) return '<p class="empty">This tab is empty.</p>';
+  if (!sheet.rows.length) return '<p class="empty">No rows match.</p>';
+  var head = '<tr>' + sheet.headers.map(function (header, index) {
+    return '<th class="' + (numHeader(header) ? 'num' : '') + '">' + esc(header || ('Column ' + (index + 1))) + '</th>';
+  }).join('') + '</tr>';
+  var body = sheet.rows.map(function (row) {
+    return '<tr>' + sheet.headers.map(function (header, index) {
+      var value = row[index] || '';
+      var url = safeUrl(value);
+      var shown = url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">Link</a>' : esc(value);
+      var cls = numHeader(header) || looksLikeMoney(value) ? 'num' : '';
+      return '<td class="' + cls + '">' + shown + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  var note = sheet.truncated ? '<p class="note">Long tabs are cut off at 160 rows here. The totals on Home still use the rows that were read.</p>' : '';
+  return '<div class="table-wrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + note;
+}
+function numHeader(header) {
+  return /cost|price|revenue|profit|spend|roi|total|amount|goal|asp|acpi|items|pairs|days/i.test(header || '');
+}
+function looksLikeMoney(value) {
+  return /^[-−]?£/.test(value || '') || /%$/.test(value || '');
+}
+
+function bindChrome() {
+  document.getElementById('sideNav').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-go]');
+    if (button) show(button.getAttribute('data-go'));
+  });
+  document.getElementById('tabbar').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-go]');
+    if (button) show(button.getAttribute('data-go'));
+  });
+  document.getElementById('content').addEventListener('click', function (event) {
+    var go = event.target.closest('[data-go]');
+    if (go) {
+      if (go.getAttribute('data-filter')) state.stockFilter = go.getAttribute('data-filter');
+      if (go.getAttribute('data-book')) state.bookTab = go.getAttribute('data-book');
+      show(go.getAttribute('data-go'));
+      return;
+    }
+    var filter = event.target.closest('[data-filter]');
+    if (filter) {
+      state.stockFilter = filter.getAttribute('data-filter');
+      paint();
+      return;
+    }
+    var book = event.target.closest('[data-book]');
+    if (book) {
+      state.bookTab = book.getAttribute('data-book');
+      state.q.books = '';
+      paint();
+      return;
+    }
+    if (event.target.closest('[data-action="reload"]')) reload();
+  });
+  document.getElementById('content').addEventListener('input', function (event) {
+    if (event.target.id !== 'q') return;
+    state.q[state.view] = event.target.value;
+    var box = document.getElementById('results');
+    if (box) box.innerHTML = renderResults();
+    var count = document.getElementById('resultCount');
+    if (count) count.textContent = resultCountText();
+  });
+  document.getElementById('reload').addEventListener('click', reload);
+  window.addEventListener('hashchange', function () {
+    var id = (location.hash || '#home').replace(/^#/, '');
+    if (!isView(id)) id = 'home';
+    if (id === state.view) return;
+    state.view = id;
+    paint();
+    window.scrollTo(0, 0);
+  });
+}
+
+function reload() {
+  if (state.demo || state.refreshing) {
+    if (state.demo) paint();
+    return;
+  }
+  state.refreshing = true;
+  setReloadLabel();
+  Promise.allSettled([server('getBooks', true), server('getStock'), server('getRecent')]).then(applyLoad);
+}
+
+function boot() {
+  bindChrome();
+  bindUpload();
+  var start = (location.hash || '').replace(/^#/, '');
+  if (!isView(start)) {
+    state.view = 'home';
+    history.replaceState(null, '', location.pathname + location.search + '#home');
+  } else state.view = start;
+  if (isDemo()) bootDemo();
+  else bootLive();
+}
+function bootDemo() {
+  state.demo = true;
+  state.loading = false;
+  state.stockLoading = false;
+  state.config = {
+    categories: ['Trainers', 'Boots', 'Sandals', 'Slides', 'Other'],
+    conditions: ['New with tags', 'New without tags', 'Very good', 'Good', 'Satisfactory'],
+    genders: ["Men's", "Women's"],
+    sizes: ukSizeOptions(3, 13),
+    maxPhotos: 20
+  };
+  fillUploadSelects();
+  state.books = buildPayload(WW_SAMPLE.tabs, {
+    today: WW_SAMPLE.today, budgetBase: 250, budgetBonus: 50, budgetEvery: 5
+  });
+  state.books.updatedLondon = WW_SAMPLE.updatedLondon;
+  applyIllustratedSheets(state.books);
+  state.items = (uploadRows(WW_SAMPLE.tabs['Inventory Tracker'].display).items) || [];
+  renderRecent(WW_SAMPLE.recent || []);
+  renderMatches();
+  paint();
+}
+function bootLive() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    state.loading = false;
+    state.stockLoading = false;
+    state.error = 'Open Wearwhile from the deployed web app link, while signed in to Google.';
+    state.stockError = state.error;
+    paint();
+    renderMatches();
+    return;
+  }
+  state.loading = true;
+  paint();
+  Promise.allSettled([server('getBooks', false), server('getConfig'), server('getRecent'), server('getStock')]).then(function (results) {
+    applyLoad([results[0], results[3], results[2]]);
+    if (results[1].status === 'fulfilled') {
+      state.config = results[1].value;
+      fillUploadSelects();
+    } else showBanner(results[1].reason.message, 'bad');
+  });
+}
+function applyLoad(results) {
+  var booksRes = results[0];
+  var stockRes = results[1];
+  var recentRes = results[2];
+  if (booksRes.status === 'fulfilled') {
+    state.books = booksRes.value;
+    state.error = '';
+  } else state.error = booksRes.reason.message;
+  state.stockLoading = false;
+  if (stockRes.status === 'fulfilled') {
+    applyStock(stockRes.value.items || []);
+    state.stockError = '';
+  } else {
+    state.stockError = stockRes.reason.message;
+    renderMatches();
+  }
+  if (recentRes && recentRes.status === 'fulfilled') renderRecent(recentRes.value.items || []);
+  else if (recentRes && recentRes.status === 'rejected') renderRecentError(recentRes.reason.message);
+  state.loading = false;
+  state.refreshing = false;
+  if (state.view !== 'upload') paint();
+  else setReloadLabel();
+}
+
+function bindUpload() {
+  els = {
+    form: document.getElementById('form'),
+    title: document.getElementById('title'),
+    price: document.getElementById('price'),
+    size: document.getElementById('size'),
+    gender: document.getElementById('gender'),
+    condition: document.getElementById('condition'),
+    conditionNote: document.getElementById('conditionNote'),
+    category: document.getElementById('category'),
+    botNote: document.getElementById('botNote'),
+    file: document.getElementById('file'),
+    banner: document.getElementById('banner'),
+    matches: document.getElementById('matches'),
+    matchHint: document.getElementById('matchHint'),
+    selectedBar: document.getElementById('selectedBar'),
+    skuValue: document.getElementById('skuValue'),
+    skuWarn: document.getElementById('skuWarn'),
+    plan: document.getElementById('plan'),
+    photoList: document.getElementById('photoList'),
+    photoMeta: document.getElementById('photoMeta'),
+    progress: document.getElementById('progress'),
+    progressBar: document.getElementById('progressBar'),
+    progressFill: document.getElementById('progressFill'),
+    progressText: document.getElementById('progressText'),
+    send: document.getElementById('send'),
+    refresh: document.getElementById('refreshStock'),
+    recent: document.getElementById('recent'),
+    submitWrap: document.getElementById('submitWrap')
+  };
+  renderMatches();
+  renderRecent([]);
+  els.title.addEventListener('input', function () { state.showAll = false; renderMatches(); });
+  els.size.addEventListener('change', function () { state.showAll = false; renderMatches(); });
+  els.form.addEventListener('input', function () { if (els.banner.classList.contains('good')) hideBanner(); });
+  els.form.addEventListener('submit', function (event) { event.preventDefault(); });
+  els.refresh.addEventListener('click', refreshStock);
+  els.send.addEventListener('click', sendToBot);
+  els.file.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(els.file.files || []);
+    els.file.value = '';
+    addFiles(files);
+  });
+  document.querySelectorAll('.chip input').forEach(function (input) {
+    input.addEventListener('change', function () {
+      input.closest('.chip').classList.toggle('on', input.checked);
+      renderPlan();
+    });
+  });
+  els.matches.addEventListener('click', function (event) {
+    var more = event.target.closest('[data-action="more"]');
+    if (more) { state.showAll = true; renderMatches(); return; }
+    var button = event.target.closest('[data-row]');
+    if (!button) return;
+    var rowNumber = Number(button.getAttribute('data-row'));
+    var item = state.items.filter(function (row) { return row.rowNumber === rowNumber; })[0];
+    if (item) choose(item);
+  });
+  els.photoList.addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!button) return;
+    var id = Number(button.getAttribute('data-id'));
+    var action = button.getAttribute('data-action');
+    if (action === 'remove') removePhoto(id);
+    if (action === 'up') movePhoto(id, -1);
+    if (action === 'down') movePhoto(id, 1);
+  });
+}
+
+function server(name, payload) {
+  return new Promise(function (resolve, reject) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      reject(new Error('Open this page from the deployed web app link, while signed in to Google.'));
+      return;
+    }
+    var runner = google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || res.ok === false) {
+          reject(new Error((res && res.error) || 'Something went wrong.'));
+          return;
+        }
+        resolve(res);
+      })
+      .withFailureHandler(function (err) {
+        reject(new Error((err && err.message) || 'The connection failed. Check you are signed in, then try again.'));
+      });
+    if (name === 'getConfig') runner.getConfig();
+    else if (name === 'getStock') runner.getStock();
+    else if (name === 'getRecent') runner.getRecent();
+    else if (name === 'getBooks') runner.getBooks(!!payload);
+    else if (name === 'startItem') runner.startItem(payload);
+    else if (name === 'addPhoto') runner.addPhoto(payload);
+    else if (name === 'finishItem') runner.finishItem(payload);
+    else if (name === 'abortItem') runner.abortItem(payload);
+    else reject(new Error('Unknown request.'));
+  });
+}
+function fillUploadSelects() {
+  if (!state.config) return;
+  fillSelect(els.size, state.config.sizes, 'Choose UK size');
+  fillSelect(els.gender, state.config.genders, "Choose Men's or Women's");
+  fillSelect(els.condition, state.config.conditions, 'Choose condition');
+  fillSelect(els.category, state.config.categories, 'Choose category');
+}
+function fillSelect(select, options, placeholder) {
+  var current = select.value;
+  select.innerHTML = '';
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = placeholder;
+  select.appendChild(first);
+  (options || []).forEach(function (value) {
+    var option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+  });
+  if (current && (options || []).indexOf(current) !== -1) select.value = current;
+}
+function refreshStock() {
+  if (state.demo) { renderMatches(); return; }
+  state.stockLoading = true;
+  state.stockError = '';
+  renderMatches();
+  server('getStock').then(function (res) {
+    state.stockLoading = false;
+    applyStock(res.items || []);
+  }).catch(function (err) {
+    state.stockLoading = false;
+    state.stockError = err.message;
+    renderMatches();
+  });
+}
+function applyStock(items) {
+  state.items = items || [];
+  if (state.selected) {
+    var still = state.items.filter(function (item) {
+      return item.rowNumber === state.selected.rowNumber && item.sku === state.selected.sku;
+    })[0];
+    state.selected = still || null;
+  }
+  renderSku();
+  renderMatches();
+}
+function choose(item) {
+  state.selected = item;
+  if (!els.size.value && item.size) {
+    var exists = Array.prototype.some.call(els.size.options, function (option) { return option.value === item.size; });
+    if (exists) els.size.value = item.size;
+  }
+  renderSku();
+  renderMatches();
+}
+function clearSelection() {
+  state.selected = null;
+  renderSku();
+  renderMatches();
+}
+function renderSku() {
+  var item = state.selected;
+  renderSelected();
+  if (!item) {
+    els.skuValue.textContent = 'Pick a stock row';
+    els.skuWarn.hidden = true;
+    return;
+  }
+  if (item.sku) {
+    els.skuValue.textContent = item.sku;
+    els.skuWarn.hidden = true;
+  } else {
+    els.skuValue.textContent = 'No SKU in the sheet yet';
+    els.skuWarn.hidden = false;
+  }
+}
+function renderSelected() {
+  els.selectedBar.innerHTML = '';
+  if (!state.selected) { els.selectedBar.hidden = true; return; }
+  els.selectedBar.hidden = false;
+  var copy = document.createElement('p');
+  copy.className = 'selected-copy';
+  copy.textContent = 'Selected · ' + (state.selected.sku || 'No SKU') + ' · ' + (state.selected.item || '');
+  var clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'text-button';
+  clear.textContent = 'Clear';
+  clear.addEventListener('click', clearSelection);
+  els.selectedBar.appendChild(copy);
+  els.selectedBar.appendChild(clear);
+}
+function renderMatches() {
+  var box = els.matches;
+  if (!box) return;
+  box.innerHTML = '';
+  if (state.stockLoading) { box.appendChild(el('p', 'empty', 'Loading unsold stock…')); return; }
+  if (state.stockError) { box.appendChild(el('p', 'empty', state.stockError)); return; }
+  if (!state.items.length) {
+    box.appendChild(el('p', 'empty', 'No unsold rows on Inventory Tracker.'));
+    return;
+  }
+  var ranked = rankItems(state.items, els.title.value, els.size.value);
+  var limit = state.showAll ? ranked.length : 12;
+  ranked.slice(0, limit).forEach(function (row) {
+    var item = row.item;
+    var selected = state.selected && state.selected.rowNumber === item.rowNumber;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'match' + (selected ? ' selected' : '');
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', selected ? 'true' : 'false');
+    button.setAttribute('data-row', String(item.rowNumber));
+    var top = el('span', 'match-top');
+    top.appendChild(el('b', '', item.sku || 'No SKU'));
+    if (item.size) top.appendChild(el('span', '', item.size));
+    button.appendChild(top);
+    button.appendChild(el('span', 'match-item', item.item || 'Untitled row'));
+    var meta = item.status || 'No status';
+    button.appendChild(el('span', 'match-status', item.colour ? meta + ' · ' + item.colour : meta));
+    box.appendChild(button);
+  });
+  if (ranked.length > limit) {
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'text-button';
+    more.setAttribute('data-action', 'more');
+    more.textContent = 'Show all ' + ranked.length + ' rows';
+    box.appendChild(more);
+  }
+  els.matchHint.textContent = els.title.value.trim().length > 2 && ranked.length && ranked[0].score < 45
+    ? 'No close row for that title. Scroll the list and pick the right one. Photos are not matched on their own.'
+    : 'Sold rows stay off this list. Pick the row yourself. Photos are not matched on their own.';
+}
+function renderPlan() {
+  var plans = planDestinations(selectedPlatforms(), { ebayDepop: 'ebay', vinted: 'vinted' });
+  els.plan.textContent = plans.length
+    ? 'Files into: ' + plans.map(function (plan) { return plan.label; }).join(' and ') + '.'
+    : 'Tick at least one. eBay and Depop share one Drive folder. Vinted has its own.';
+}
+function selectedPlatforms() {
+  return Array.prototype.map.call(document.querySelectorAll('input[name="platform"]:checked'), function (input) { return input.value; });
+}
+function addFiles(files) {
+  var maxPhotos = (state.config && state.config.maxPhotos) || 20;
+  var queue = files.slice();
+  function next() {
+    if (!queue.length) { renderPhotos(); return; }
+    if (state.photos.length >= maxPhotos) {
+      showBanner('Too many photos. ' + maxPhotos + ' is the limit for one item.', 'bad');
+      renderPhotos();
+      return;
+    }
+    var file = queue.shift();
+    state.preparing += 1;
+    renderPhotos();
+    compressImage(file).then(function (compressed) {
+      state.photos.push({ id: ++state.photoSeq, url: URL.createObjectURL(compressed.blob), base64: compressed.base64, bytes: compressed.bytes });
+    }).catch(function () {
+      showBanner('Could not use ' + (file.name || 'that photo') + '. On iPhone, set Camera > Formats to Most Compatible, or choose a JPEG.', 'bad');
+    }).then(function () {
+      state.preparing -= 1;
+      next();
+    });
+  }
+  next();
+}
+function removePhoto(id) {
+  var photo = state.photos.filter(function (item) { return item.id === id; })[0];
+  if (photo) URL.revokeObjectURL(photo.url);
+  state.photos = state.photos.filter(function (item) { return item.id !== id; });
+  renderPhotos();
+}
+function movePhoto(id, direction) {
+  var index = -1;
+  state.photos.forEach(function (photo, i) { if (photo.id === id) index = i; });
+  var target = index + direction;
+  if (index < 0 || target < 0 || target >= state.photos.length) return;
+  var next = state.photos.slice();
+  var moved = next.splice(index, 1)[0];
+  next.splice(target, 0, moved);
+  state.photos = next;
+  renderPhotos();
+}
+function renderPhotos() {
+  els.photoList.innerHTML = '';
+  state.photos.forEach(function (photo, index) {
+    var row = el('div', 'photo');
+    var img = document.createElement('img');
+    img.src = photo.url;
+    img.alt = 'Photo ' + photoFileName(index + 1);
+    row.appendChild(img);
+    var body = el('div', 'photo-body');
+    body.appendChild(el('strong', '', photoFileName(index + 1)));
+    body.appendChild(el('span', 'muted', Math.max(1, Math.round(photo.bytes / 1024)) + ' KB'));
+    var actions = el('div', 'photo-actions');
+    actions.appendChild(photoButton('Up', 'up', photo.id, index === 0));
+    actions.appendChild(photoButton('Down', 'down', photo.id, index === state.photos.length - 1));
+    actions.appendChild(photoButton('Remove', 'remove', photo.id, false));
+    body.appendChild(actions);
+    row.appendChild(body);
+    els.photoList.appendChild(row);
+  });
+  if (state.preparing) els.photoList.appendChild(el('p', 'empty', 'Preparing photo…'));
+  var count = state.photos.length;
+  els.photoMeta.textContent = count
+    ? count + (count === 1 ? ' photo. ' : ' photos. ') + 'Order is the order they are numbered.'
+    : 'No photos yet. Camera or photo library. They are resized on this phone before upload.';
+}
+function photoButton(label, action, id, disabled) {
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.setAttribute('data-action', action);
+  button.setAttribute('data-id', String(id));
+  button.disabled = disabled;
+  return button;
+}
+function decodeImage(file) {
+  if (typeof createImageBitmap === 'function') return createImageBitmap(file).catch(function () { return loadImageElement(file); });
+  return loadImageElement(file);
+}
+function loadImageElement(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    img.src = url;
+  });
+}
+function renderJpeg(source, maxSide, quality) {
+  var scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+  var canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  var ctx = canvas.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return new Promise(function (resolve, reject) {
+    canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('compress')); }, 'image/jpeg', quality);
+  });
+}
+function compressImage(file) {
+  return decodeImage(file).then(function (source) {
+    return renderJpeg(source, 1600, 0.82).then(function (first) {
+      if (first.size > 900000) {
+        return renderJpeg(source, 1280, 0.72).then(function (smaller) {
+          if (source.close) source.close();
+          return smaller;
+        });
+      }
+      if (source.close) source.close();
+      return first;
+    });
+  }).then(function (blob) {
+    if (!blob || blob.size > 2000000) throw new Error('too big');
+    return blobToBase64(blob).then(function (base64) { return { blob: blob, base64: base64, bytes: blob.size }; });
+  });
+}
+function blobToBase64(blob) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var value = String(reader.result || '');
+      var comma = value.indexOf(',');
+      resolve(comma === -1 ? value : value.slice(comma + 1));
+    };
+    reader.onerror = function () { reject(new Error('read')); };
+    reader.readAsDataURL(blob);
+  });
+}
+function collectPayload() {
+  var selected = state.selected;
+  return {
+    title: els.title.value,
+    price: els.price.value.trim(),
+    size: els.size.value,
+    gender: els.gender.value,
+    condition: els.condition.value,
+    conditionNote: els.conditionNote.value,
+    category: els.category.value,
+    platforms: selectedPlatforms(),
+    botNote: els.botNote.value,
+    photoCount: state.photos.length,
+    rowNumber: selected ? selected.rowNumber : '',
+    sku: selected ? selected.sku : '',
+    item: selected ? selected.item : ''
+  };
+}
+function sendToBot() {
+  if (state.busy) return;
+  if (!state.config) { showBanner('Still loading. Try again in a moment.', 'bad'); return; }
+  if (state.preparing) { showBanner('Still preparing photos. Try again in a moment.', 'bad'); return; }
+  var checked = validateSubmission(collectPayload(), state.config);
+  if (checked.error) { showBanner(checked.error, 'bad'); return; }
+  if (state.demo) {
+    showBanner('Sample mode checks the form, then stops. Open your deployed Wearwhile link to file a pair.', 'bad');
+    return;
+  }
+  state.busy = true;
+  els.send.disabled = true;
+  els.send.textContent = 'Sending…';
+  var total = state.photos.length;
+  var steps = total + 2;
+  var token = '';
+  var started = null;
+  setProgress(1 / steps, 'Creating the Drive folder…');
+  els.submitWrap.scrollIntoView({ block: 'center' });
+  server('startItem', collectPayload()).then(function (res) {
+    started = res;
+    token = res.token;
+    var chain = Promise.resolve();
+    state.photos.forEach(function (photo, index) {
+      chain = chain.then(function () {
+        setProgress((1 + index) / steps, 'Sending photo ' + (index + 1) + ' of ' + total + '…');
+        return server('addPhoto', { token: token, index: index + 1, base64: photo.base64 });
+      });
+    });
+    return chain.then(function () {
+      setProgress((1 + total) / steps, 'Writing the details…');
+      return server('finishItem', { token: token });
+    });
+  }).then(function (finished) {
+    setProgress(1, 'Sent');
+    showBanner(successMessage(finished), 'good', true);
+    clearForm();
+    return server('getRecent').then(function (recent) { renderRecent(recent.items || []); }).catch(function () {});
+  }).catch(function (err) {
+    var extra = '';
+    var aborting = token
+      ? server('abortItem', { token: token }).catch(function () {
+        extra = ' The half-made folder could not be removed. Delete it in Drive if you see it.';
+        if (started && started.destinations) {
+          extra += ' ' + started.destinations.map(function (dest) { return dest.label + ': ' + (dest.url || ''); }).join(' ');
+        }
+      })
+      : Promise.resolve();
+    return aborting.then(function () {
+      showBanner((err.message || 'The send failed. The form is still here.') + extra, 'bad');
+    });
+  }).then(function () {
+    state.busy = false;
+    els.send.disabled = false;
+    els.send.textContent = 'Send and clear';
+    setProgress(null);
+  });
+}
+function successMessage(result) {
+  var html = '<strong>Sent.</strong> Filed as ' + esc(result.folderName || 'the item') + '. The form has been cleared.';
+  if (result.skuMissing) html += ' No SKU in the sheet yet, so the folder name leaves the SKU out.';
+  if (result.warning) html += ' ' + esc(result.warning);
+  var links = (result.destinations || []).map(function (dest) {
+    var url = safeDriveUrl(dest.url);
+    if (!url) return esc(dest.label || 'Folder');
+    return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(dest.label) + ' folder</a>';
+  }).join(' · ');
+  if (links) html += '<br>' + links;
+  return html;
+}
+function clearForm() {
+  els.form.reset();
+  document.querySelectorAll('.chip').forEach(function (chip) { chip.classList.remove('on'); });
+  state.selected = null;
+  state.photos.forEach(function (photo) { URL.revokeObjectURL(photo.url); });
+  state.photos = [];
+  state.showAll = false;
+  renderPhotos();
+  renderSku();
+  renderMatches();
+  renderPlan();
+}
+function setProgress(fraction, text) {
+  if (fraction == null) { els.progress.hidden = true; return; }
+  els.progress.hidden = false;
+  var pctValue = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+  els.progressFill.style.width = pctValue + '%';
+  els.progressBar.setAttribute('aria-valuenow', String(pctValue));
+  els.progressText.textContent = text || '';
+}
+function renderRecent(items) {
+  els.recent.innerHTML = '';
+  if (!items || !items.length) { els.recent.appendChild(el('p', 'empty', 'Nothing sent yet.')); return; }
+  items.forEach(function (entry) {
+    var card = el('article', 'recent');
+    card.appendChild(el('p', 'when', (entry.timeLondon || '') + ' UK'));
+    card.appendChild(el('h3', '', (entry.sku || 'No SKU') + ' · ' + (entry.title || '')));
+    var count = Number(entry.photoCount) || 0;
+    var bits = ['£' + (entry.price || ''), entry.size || '', entry.gender || '', count + (count === 1 ? ' photo' : ' photos')].filter(Boolean);
+    card.appendChild(el('p', '', bits.join(' · ')));
+    card.appendChild(el('p', '', (entry.destinations || []).join(', ')));
+    var links = el('p', 'links');
+    (entry.folders || []).forEach(function (folder) {
+      var url = safeDriveUrl(folder.url);
+      if (!url) return;
+      var anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+      anchor.textContent = (folder.label || 'Drive') + ' folder';
+      links.appendChild(anchor);
+    });
+    card.appendChild(links);
+    els.recent.appendChild(card);
+  });
+}
+function renderRecentError(message) {
+  els.recent.innerHTML = '';
+  els.recent.appendChild(el('p', 'empty', message || 'The recent list could not be loaded.'));
+}
+function showBanner(content, kind, isHtml) {
+  els.banner.hidden = false;
+  els.banner.className = 'banner ' + kind;
+  if (isHtml) els.banner.innerHTML = content;
+  else els.banner.textContent = content;
+  els.banner.scrollIntoView({ block: 'center' });
+}
+function hideBanner() {
+  els.banner.hidden = true;
+  els.banner.textContent = '';
+}
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function installManifest() {
+  var iconLink = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!iconLink) return;
+  var manifest = {
+    name: 'Wearwhile',
+    short_name: 'Wearwhile',
+    description: 'Stock, sales, budget, and photo upload for Wearwhile',
+    display: 'standalone',
+    background_color: '#f3f4f6',
+    theme_color: '#f3f4f6',
+    start_url: location.pathname + location.search,
+    icons: [{ src: iconLink.href, sizes: '180x180', type: 'image/png', purpose: 'any' }]
+  };
+  var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  var link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+}
+
+installManifest();
+boot();
+/*__CLIENT_END__*/
+</script>
+<noscript>Wearwhile needs JavaScript. Open the deployed web app link.</noscript>
+</body>
+</html>
