@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 560">
+  <rect width="512" height="512" rx="112" fill="#14151A"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="28" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2">
+    <polyline points="70,148 109,372 148,220 187,372 226,148"/>
+    <polyline points="286,148 325,372 364,220 403,372 442,148"/>
+  </g>
+  <text x="256" y="548" text-anchor="middle" fill="#14151A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="36" font-weight="650" letter-spacing="14">WEARWHILE</text>
+</svg>
