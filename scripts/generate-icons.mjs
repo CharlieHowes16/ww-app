@@ -7,26 +7,30 @@ const source = existsSync(custom) ? custom : "public/brand/mark.svg";
 
 await mkdir("public/icons", { recursive: true });
 
-async function png(size, file, pad = 0) {
+const tile = "#000000";
+
+async function sized(size, pad = 0) {
   const inner = size - pad * 2;
-  const image = sharp(source).resize(inner, inner).png();
-  if (!pad) {
-    await image.toFile(file);
-    return;
-  }
-  await sharp({
-    create: { width: size, height: size, channels: 4, background: "#14151A" },
-  })
-    .composite([{ input: await image.toBuffer(), gravity: "centre" }])
+  return sharp(source)
+    .resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
-    .toFile(file);
+    .toBuffer();
+}
+
+async function png(size, file, { pad = 0, opaque = false } = {}) {
+  const mark = await sized(size, pad);
+  let image = sharp({
+    create: { width: size, height: size, channels: 4, background: opaque || pad ? tile : { r: 0, g: 0, b: 0, alpha: 0 } },
+  }).composite([{ input: mark, gravity: "centre" }]);
+  if (opaque) image = image.flatten({ background: tile });
+  await image.png().toFile(file);
 }
 
 await png(32, "public/icons/favicon-32.png");
-await png(180, "public/icons/apple-touch-icon.png");
+await png(180, "public/icons/apple-touch-icon.png", { opaque: true });
 await png(192, "public/icons/icon-192.png");
 await png(512, "public/icons/icon-512.png");
-await png(512, "public/icons/icon-maskable-512.png", 48);
+await png(512, "public/icons/icon-maskable-512.png", { pad: 64, opaque: true });
 
 const { writeFile } = await import("node:fs/promises");
 const fav = await sharp("public/icons/favicon-32.png").png().toBuffer();
