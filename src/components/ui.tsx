@@ -62,15 +62,18 @@ export const inputClass =
 
 export function StatusPill({ statusClass, status }: { statusClass: StatusClass; status?: string }) {
   const map: Record<StatusClass, { label: string; className: string }> = {
-    listed: { label: "Listed", className: "bg-accent-soft text-accent" },
+    listed: { label: "Listed", className: "bg-listed-soft text-listed" },
     notListed: { label: "Not listed", className: "bg-warn-soft text-warn" },
-    sold: { label: "Sold", className: "bg-surface-2 text-muted" },
+    pending: { label: "Pending", className: "bg-pending-soft text-pending" },
+    sold: { label: "Sold", className: "bg-accent-soft text-accent" },
     onHand: { label: "On hand", className: "bg-info-soft text-info" },
-    other: { label: status || "Other", className: "bg-surface-2 text-soft" },
+    other: { label: "Pending", className: "bg-pending-soft text-pending" },
   };
   const item = map[statusClass];
+  const raw = status?.trim();
+  const title = raw && raw.toLowerCase() !== item.label.toLowerCase() ? raw : undefined;
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", item.className)}>
+    <span title={title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", item.className)}>
       {item.label}
     </span>
   );
@@ -92,9 +95,9 @@ export function RoiPill({ ratio }: { ratio: number | null | undefined }) {
   );
 }
 
-export function DaysListed({ days }: { days: number | null | undefined }) {
+export function DaysListed({ days, warn = true }: { days: number | null | undefined; warn?: boolean }) {
   if (days == null) return <span className="text-muted">—</span>;
-  if (days >= 14) {
+  if (warn && days >= 14) {
     return <span className="num inline-flex rounded-full bg-bad-soft px-2 py-0.5 text-xs font-semibold text-bad">{days}d</span>;
   }
   return <span className="num">{days}</span>;

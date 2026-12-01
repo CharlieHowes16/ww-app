@@ -2,19 +2,11 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import type { Pair, StatusClass } from "@/lib/books";
+import { STOCK_FILTERS, type Pair, type StatusClass } from "@/lib/books";
 import { formatGbp } from "@/lib/format";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
 import { AttentionPill, Bone, DaysListed, inputClass, RoiPill, StatusPill } from "../ui";
-
-const FILTERS: { id: string; label: string; match: (pair: Pair) => boolean }[] = [
-  { id: "all", label: "All", match: () => true },
-  { id: "onhand", label: "On hand", match: (pair) => pair.statusClass === "listed" || pair.statusClass === "notListed" || pair.statusClass === "onHand" },
-  { id: "listed", label: "Listed", match: (pair) => pair.statusClass === "listed" },
-  { id: "not", label: "Not listed", match: (pair) => pair.statusClass === "notListed" },
-  { id: "sold", label: "Sold", match: (pair) => pair.statusClass === "sold" },
-];
 
 const SORTS: { id: string; label: string; value: (pair: Pair) => number | string }[] = [
   { id: "roi", label: "Highest estimated ROI", value: (pair) => -(pair.estimatedRoi ?? -999) },
@@ -38,10 +30,17 @@ export function StockView() {
     if (pair) setOpen(pair);
   }, [params, data]);
 
+  const counts = useMemo(() => {
+    const pairs = data?.books.pairs || [];
+    const next: Record<string, number> = {};
+    for (const item of STOCK_FILTERS) next[item.id] = pairs.filter(item.match).length;
+    return next;
+  }, [data]);
+
   const rows = useMemo(() => {
     if (!data) return [];
     const needle = q.trim().toLowerCase();
-    const rule = FILTERS.find((item) => item.id === filter)?.match || FILTERS[0].match;
+    const rule = STOCK_FILTERS.find((item) => item.id === filter)?.match || STOCK_FILTERS[0].match;
     const sorter = SORTS.find((item) => item.id === sort) || SORTS[0];
     return data.books.pairs
       .filter(rule)
@@ -63,14 +62,15 @@ export function StockView() {
     <Wrap>
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="flex gap-1.5 overflow-x-auto">
-          {FILTERS.map((item) => (
+          {STOCK_FILTERS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium ${filter === item.id ? "bg-ink text-bg" : "border border-line bg-surface text-soft"}`}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${filter === item.id ? "bg-ink text-bg" : "border border-line bg-surface text-soft"}`}
             >
               {item.label}
+              <span className={`num ${filter === item.id ? "text-bg/70" : "text-muted"}`}>{counts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -105,7 +105,7 @@ export function StockView() {
                     {pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}
                   </div>
                 </td>
-                <td className="px-3 py-3.5 text-right"><DaysListed days={pair.daysListed} /></td>
+                <td className="px-3 py-3.5 text-right"><DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} /></td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.cost)}</td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedSale)}</td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedProfit)}</td>
@@ -133,7 +133,13 @@ export function StockView() {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-              {pair.daysListed != null ? <DaysListed days={pair.daysListed} /> : <span>Not listed yet</span>}
+              {pair.statusClass === "pending" && pair.daysListed == null ? (
+                <span>In transit</span>
+              ) : pair.daysListed != null ? (
+                <DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} />
+              ) : (
+                <span>Not listed yet</span>
+              )}
               {pair.size ? <span>· {pair.size}</span> : null}
             </div>
           </button>

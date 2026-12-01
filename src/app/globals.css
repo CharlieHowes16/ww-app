@@ -19,6 +19,10 @@
   --warn-soft: #fbf1dc;
   --info: #1d4f91;
   --info-soft: #e7f0fb;
+  --listed: #1d4ed8;
+  --listed-soft: #e7efff;
+  --pending: #5e5142;
+  --pending-soft: #f3efe6;
   --mark: #f4f1ea;
   --shadow: 0 16px 40px rgba(22, 23, 28, 0.1);
   color-scheme: light;
@@ -41,6 +45,10 @@
   --warn-soft: #2b2314;
   --info: #9ec0f5;
   --info-soft: #172338;
+  --listed: #b9cbff;
+  --listed-soft: #1a2744;
+  --pending: #e6d7c3;
+  --pending-soft: #2c2822;
   --mark: #f4f1ea;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
@@ -64,6 +72,10 @@
   --color-warn-soft: var(--warn-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-listed: var(--listed);
+  --color-listed-soft: var(--listed-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
 }
 
 * {
@@ -96,6 +108,15 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "ss01" 1;
+}
+
+.ww-mark {
+  display: block;
+  object-fit: contain;
+}
+
+.dark .ww-mark {
+  filter: drop-shadow(0 0 0.6px rgba(246, 244, 238, 0.45));
 }
 
 .lift {

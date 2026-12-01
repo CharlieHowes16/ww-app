@@ -63,7 +63,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
           <dl className="mt-6 divide-y divide-line border-y border-line">
             <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
               <dt className="text-muted">Days listed</dt>
-              <dd><DaysListed days={pair.daysListed} /></dd>
+              <dd><DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} /></dd>
             </div>
             <Row label="Platform" value={pair.platform || "—"} />
             <Row label="Size" value={pair.size || "—"} />
@@ -81,8 +81,11 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <p className="mt-2 text-sm leading-6 text-soft">{pair.notes || "No note on this pair."}</p>
           </div>
           {pair.attentionReason ? <p className="mt-4 text-sm text-bad">{pair.attentionReason}</p> : null}
-          <div className="mt-5 flex flex-wrap gap-2">
-            {pair.statusClass !== "sold" ? (
+          {pair.statusClass === "pending" ? (
+            <p className="mt-5 text-sm text-muted">In transit. Listing waits until this pair is in hand.</p>
+          ) : null}
+          <div className={`${pair.statusClass === "pending" ? "mt-3" : "mt-5"} flex flex-wrap gap-2`}>
+            {pair.statusClass !== "sold" && pair.statusClass !== "pending" ? (
               <Link href={`/upload?sku=${encodeURIComponent(pair.sku)}`} className="inline-flex h-9 items-center rounded-lg bg-ink px-3 text-sm font-medium text-bg">
                 Upload photos for this pair
               </Link>

@@ -2,7 +2,7 @@ import { addIsoDays, weekStartThursday } from "./dates";
 import { applyIllustratedSheets, buildPayload, type BooksPayload, type TabGrid, type Tabs } from "./books";
 import { emptyNote, type Note } from "./notes";
 
-type Status = "Sold" | "Available" | "Not Listed";
+type Status = "Sold" | "Available" | "Not Listed" | "Pending" | "In Transit" | "Awaiting Delivery";
 
 type Seed = {
   sku: string;
@@ -21,6 +21,7 @@ type Seed = {
   seller: string;
   channel: string;
   grade: string;
+  sheetDays: number | null;
 };
 
 /**
@@ -51,6 +52,9 @@ const SEEDS: Seed[] = [
   ["1021", "Northline Court - Green - UK 5", "Women's", "UK 5", 20, "Not Listed", "", 4, null, null, 49, null, "", "north.shop", "Depop (sample)", "A"],
   ["1022", "Alto Runner - Ink - UK 8", "Men's", "UK 8", 42, "Not Listed", "", 0, null, null, 95, null, "", "alto.studio", "Vinted (sample)", "A"],
   ["1023", "Keel 1 - Bone - UK 7", "Women's", "UK 7", 48, "Not Listed", "", 3, null, null, 79, null, "", "keel.studio", "Depop (sample)", "B"],
+  ["1024", "Alto Runner - Fog - UK 6", "Men's", "UK 6", 15, "Pending", "", -1, null, null, 80, null, "", "alto.studio", "Vinted (sample)", "A"],
+  ["1025", "Sable Court - Olive - UK 5", "Women's", "UK 5", 24, "In Transit", "", -3, null, null, 55, null, "", "sable.room", "Vinted (sample)", "B"],
+  ["1026", "Pier 27 - Stone - UK 10", "Men's", "UK 10", 28, "Awaiting Delivery", "", -20, null, null, null, null, "", "pier.market", "Vinted (sample)", "A"],
 ].map((row) => ({
   sku: row[0] as string,
   item: row[1] as string,
@@ -68,6 +72,7 @@ const SEEDS: Seed[] = [
   seller: row[13] as string,
   channel: row[14] as string,
   grade: row[15] as string,
+  sheetDays: row[0] === "1026" ? 21 : null,
 }));
 
 const EXPENSES: [number, string, string, number, string, string][] = [
@@ -105,8 +110,8 @@ export function demoTabs(today: string): Tabs {
       at(pair.listed, true),
       at(pair.sold, true),
       pair.cost,
-      "",
-      pair.status === "Not Listed" ? "" : pair.listPrice ?? "",
+      pair.sheetDays ?? "",
+      pair.status === "Sold" || pair.status === "Available" ? pair.listPrice ?? "" : "",
       pair.status,
       pair.platform,
     ]),

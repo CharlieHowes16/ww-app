@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPayload, budgetForSales, classifyStatus, resolveDaysListed } from "@/lib/books";
+import { buildPayload, budgetForSales, classifyStatus, resolveDaysListed, STOCK_FILTERS } from "@/lib/books";
 import { addIsoDays, monthWindow, serialToIso, weekStartThursday } from "@/lib/dates";
 import { demoBooks, demoTabs } from "@/lib/demo";
 import { friendlyGoogleError } from "@/lib/errors";
@@ -63,6 +63,46 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(classifyStatus("Not Listed")).toBe("notListed");
     expect(classifyStatus("Sold")).toBe("sold");
     expect(classifyStatus("in stock")).toBe("onHand");
+    expect(classifyStatus("Pending")).toBe("pending");
+    expect(classifyStatus(" pending ")).toBe("pending");
+    expect(classifyStatus("PENDING")).toBe("pending");
+    expect(classifyStatus("In Transit")).toBe("pending");
+    expect(classifyStatus("in-transit")).toBe("pending");
+    expect(classifyStatus("Awaiting Delivery")).toBe("pending");
+    expect(classifyStatus("awaiting_delivery")).toBe("pending");
+    expect(classifyStatus("Awaiting Collection")).toBe("pending");
+    expect(classifyStatus("")).toBe("pending");
+    expect(classifyStatus("Other")).toBe("pending");
+    expect(classifyStatus("Reserved")).toBe("pending");
+  });
+
+  it("counts an unrecognised status in the pending bucket", () => {
+    const books = buildPayload(
+      {
+        "Inventory Tracker": {
+          values: [
+            ["SKU", "ITEM", "PURCHASE DATE", "COST", "STATUS"],
+            ["3001", "Other Court - UK 8", "2026-10-01", 20, "Other"],
+            ["3002", "Ready Court - UK 8", "2026-10-01", 18, "Not Listed"],
+          ],
+          display: [
+            ["SKU", "ITEM", "PURCHASE DATE", "COST", "STATUS"],
+            ["3001", "Other Court - UK 8", "2026-10-01", "£20.00", "Other"],
+            ["3002", "Ready Court - UK 8", "2026-10-01", "£18.00", "Not Listed"],
+          ],
+        },
+      },
+      { today: TODAY },
+    );
+    const other = books.pairs.find((pair) => pair.sku === "3001");
+    expect(other?.statusClass).toBe("pending");
+    expect(other?.needsAttention).toBe(false);
+    expect(books.totals.pendingCount).toBe(1);
+    expect(books.totals.pendingCost).toBe(20);
+    expect(books.totals.notListedCount).toBe(1);
+    expect(books.priorityToList.map((pair) => pair.sku)).toEqual(["3002"]);
+    expect(STOCK_FILTERS.find((item) => item.id === "pending")?.match(other!)).toBe(true);
+    expect(STOCK_FILTERS.find((item) => item.id === "onhand")?.match(other!)).toBe(false);
   });
 
   it("counts days from the listing date to the sale, or to today", () => {
@@ -83,9 +123,9 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(books.thisWeek.left).toBe(95);
     expect(books.thisWeek.toward).toBe(2);
     expect(books.thisWeek.daysLeft).toBe(3);
-    expect(books.totals.estimatedProfit).toBe(352);
-    expect(books.totals.estimatedCount).toBe(12);
-    expect(books.totals.unsoldCount).toBe(12);
+    expect(books.totals.estimatedProfit).toBe(448);
+    expect(books.totals.estimatedCount).toBe(14);
+    expect(books.totals.unsoldCount).toBe(15);
 
     const marrow = books.pairs.find((pair) => pair.sku === "1019");
     expect(marrow?.estimatedSale).toBe(58);
@@ -114,6 +154,106 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(kept.pairs[0]?.sku).toBe("0104");
     expect(kept.pairs[0]?.statusClass).toBe("listed");
     expect(asNumber("(£12.50)")).toBe(-12.5);
+  });
+
+  it("keeps pending pairs in stock cost and out of ready-to-list", () => {
+    const books = demoBooks(TODAY);
+    const pending = books.pairs.filter((pair) => pair.statusClass === "pending");
+    expect(pending.map((pair) => pair.sku).sort()).toEqual(["1024", "1025", "1026"]);
+    expect(pending.every((pair) => pair.needsAttention === false)).toBe(true);
+    expect(books.totals.pendingCount).toBe(3);
+    expect(books.totals.notListedCount).toBe(6);
+    expect(books.totals.onHandCount).toBe(12);
+    expect(books.totals.pendingCost).toBe(67);
+    expect(books.totals.stockCost).toBe(books.totals.onHandCost + books.totals.pendingCost);
+    expect(books.priorityToList.some((pair) => pair.statusClass === "pending")).toBe(false);
+    expect(books.priorityToList.every((pair) => pair.statusClass === "notListed")).toBe(true);
+    expect(books.slowMovers.every((pair) => pair.statusClass === "listed")).toBe(true);
+
+    const fog = books.pairs.find((pair) => pair.sku === "1024");
+    expect(fog?.statusClass).toBe("pending");
+    expect(fog?.estimatedProfit).toBe(65);
+    const waiting = books.pairs.find((pair) => pair.sku === "1026");
+    expect(waiting?.status).toBe("Awaiting Delivery");
+    expect(waiting?.statusClass).toBe("pending");
+    expect(waiting?.daysListed).toBe(21);
+    expect(waiting?.needsAttention).toBe(false);
+    expect(waiting?.estimatedSale).toBeNull();
+    const ready = books.pairs.find((pair) => pair.sku === "1018");
+    expect(ready?.statusClass).toBe("notListed");
+    expect(ready?.needsAttention).toBe(true);
+
+    const pendingFilter = STOCK_FILTERS.find((item) => item.id === "pending");
+    const onHandFilter = STOCK_FILTERS.find((item) => item.id === "onhand");
+    const notListedFilter = STOCK_FILTERS.find((item) => item.id === "not");
+    expect(books.pairs.filter((pair) => pendingFilter?.match(pair))).toHaveLength(3);
+    expect(books.pairs.filter((pair) => onHandFilter?.match(pair) && pair.statusClass === "pending")).toHaveLength(0);
+    expect(books.pairs.filter((pair) => notListedFilter?.match(pair))).toHaveLength(6);
+
+    const tracked = buildPayload(
+      {
+        "Inventory Tracker": {
+          values: [
+            ["SKU", "ITEM", "PURCHASE DATE", "LISTING DATE", "DAYS LISTED", "COST", "STATUS"],
+            ["2001", "Transit Court - UK 8", "2026-11-01", "", 21, 30, "Pending"],
+            ["2002", "Van Court - UK 7", "2026-11-01", "", "", 18, "In Transit"],
+            ["2003", "Hold Court - UK 6", "2026-11-01", "", "", 22, "Awaiting Delivery"],
+            ["2004", "Ready Court - UK 9", "2026-11-01", "", "", 20, "Not Listed"],
+            ["2005", "Live Court - UK 8", "2026-10-01", "2026-10-01", "", 25, "Available"],
+          ],
+          display: [
+            ["SKU", "ITEM", "PURCHASE DATE", "LISTING DATE", "DAYS LISTED", "COST", "STATUS"],
+            ["2001", "Transit Court - UK 8", "2026-11-01", "", "21", "£30.00", "Pending"],
+            ["2002", "Van Court - UK 7", "2026-11-01", "", "", "£18.00", "In Transit"],
+            ["2003", "Hold Court - UK 6", "2026-11-01", "", "", "£22.00", "Awaiting Delivery"],
+            ["2004", "Ready Court - UK 9", "2026-11-01", "", "", "£20.00", "Not Listed"],
+            ["2005", "Live Court - UK 8", "2026-10-01", "2026-10-01", "", "£25.00", "Available"],
+          ],
+        },
+        Purchases: {
+          values: [
+            ["DATE", "PRODUCT", "TOTAL COST", "REVENUE EST (TOTAL)", "SKU"],
+            ["2026-11-01", "Transit Court", 30, 70, "2001"],
+            ["2026-11-01", "Van Court", 18, "", "2002"],
+            ["2026-11-01", "Hold Court", 22, 50, "2003"],
+            ["2026-11-01", "Ready Court", 20, 48, "2004"],
+            ["2026-10-01", "Live Court", 25, 55, "2005"],
+          ],
+          display: [
+            ["DATE", "PRODUCT", "TOTAL COST", "REVENUE EST (TOTAL)", "SKU"],
+            ["2026-11-01", "Transit Court", "£30.00", "£70.00", "2001"],
+            ["2026-11-01", "Van Court", "£18.00", "", "2002"],
+            ["2026-11-01", "Hold Court", "£22.00", "£50.00", "2003"],
+            ["2026-11-01", "Ready Court", "£20.00", "£48.00", "2004"],
+            ["2026-10-01", "Live Court", "£25.00", "£55.00", "2005"],
+          ],
+        },
+      },
+      { today: TODAY },
+    );
+    const bySku = Object.fromEntries(tracked.pairs.map((pair) => [pair.sku, pair]));
+    expect(bySku["2001"]?.statusClass).toBe("pending");
+    expect(bySku["2001"]?.needsAttention).toBe(false);
+    expect(bySku["2001"]?.estimatedProfit).toBe(40);
+    expect(bySku["2002"]?.statusClass).toBe("pending");
+    expect(bySku["2002"]?.needsAttention).toBe(false);
+    expect(bySku["2002"]?.estimatedSale).toBeNull();
+    expect(bySku["2003"]?.statusClass).toBe("pending");
+    expect(bySku["2004"]?.needsAttention).toBe(true);
+    expect(bySku["2004"]?.attentionReason).toMatch(/Unlisted/);
+    expect(bySku["2005"]?.needsAttention).toBe(true);
+    expect(bySku["2005"]?.attentionReason).toMatch(/Listed/);
+    expect(tracked.priorityToList.map((pair) => pair.sku)).toEqual(["2004"]);
+    expect(tracked.slowMovers.map((pair) => pair.sku)).toEqual(["2005"]);
+    expect(tracked.totals.pendingCount).toBe(3);
+    expect(tracked.totals.notListedCount).toBe(1);
+    expect(tracked.totals.onHandCount).toBe(2);
+    expect(tracked.totals.pendingCost).toBe(70);
+    expect(tracked.totals.onHandCost).toBe(45);
+    expect(tracked.totals.stockCost).toBe(115);
+    expect(tracked.totals.estimatedProfit).toBe(126);
+    expect(tracked.totals.estimatedCount).toBe(4);
+    expect(tracked.totals.unsoldCount).toBe(5);
   });
 
   it("puts the buy calculator and Depop rounding on whole pounds", () => {
@@ -158,6 +298,13 @@ describe("photo folders", () => {
     expect(isAvailableForUpload("Sold")).toBe(false);
     expect(isAvailableForUpload("Not Listed")).toBe(true);
     expect(isAvailableForUpload("Available")).toBe(true);
+    expect(isAvailableForUpload("Pending")).toBe(false);
+    expect(isAvailableForUpload("In Transit")).toBe(false);
+    expect(isAvailableForUpload("Awaiting Delivery")).toBe(false);
+    expect(isAvailableForUpload("Awaiting Collection")).toBe(false);
+    expect(isAvailableForUpload("Other")).toBe(false);
+    expect(isAvailableForUpload("Reserved")).toBe(false);
+    expect(isAvailableForUpload("in stock")).toBe(true);
   });
 
   it("writes gender last and the Depop price just above it", () => {
