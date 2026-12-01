@@ -89,7 +89,7 @@ export function HomeView() {
         <Kpi label="Revenue" value={formatGbp(books.totals.revenue)} detail={`${books.totals.salesCount} sales · avg ${formatGbp(books.totals.avgSell)}`} />
         <Kpi label="Gross profit" value={formatGbp(books.totals.grossProfit)} detail={`Margin ${formatPct(books.totals.grossMargin)}`} />
         <Kpi label="Actual ROI" value={formatPct(books.totals.roi)} detail="On cost of goods sold" tone={roiTone(books.totals.roi)} />
-        <Kpi label="Stock on hand" value={String(books.totals.onHandCount)} detail={`${books.totals.listedCount} listed · ${books.totals.notListedCount} not listed · ${formatGbp(books.totals.onHandCost)}`} />
+        <Kpi label="Stock on hand" value={String(books.totals.onHandCount)} detail={`${books.totals.listedCount} listed · ${books.totals.notListedCount} not listed · ${formatGbp(books.totals.onHandCost)} in hand · ${books.totals.pendingCount} pending · ${formatGbp(books.totals.pendingCost)}`} />
       </section>
 
       <p className="text-sm text-muted">

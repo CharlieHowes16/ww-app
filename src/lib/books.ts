@@ -32,7 +32,7 @@ export type TabGrid = {
 
 export type Tabs = Partial<Record<(typeof BOOK_TAB_NAMES)[number], TabGrid>>;
 
-export type StatusClass = "listed" | "notListed" | "sold" | "onHand" | "other";
+export type StatusClass = "listed" | "notListed" | "pending" | "sold" | "onHand" | "other";
 
 export type Pair = {
   rowNumber: number;
@@ -179,11 +179,14 @@ export type BooksPayload = {
     onHandCount: number;
     listedCount: number;
     notListedCount: number;
+    pendingCount: number;
     soldCount: number;
     onHandCost: number;
     listedCost: number;
     listedValue: number;
     notListedCost: number;
+    pendingCost: number;
+    stockCost: number;
     avgDaysListed: number | null;
     estimatedProfit: number;
     estimatedRoi: number | null;
@@ -326,15 +329,27 @@ function normHeader(value: unknown): string {
     .toLowerCase();
 }
 
-export function classifyStatus(status: string): StatusClass {
-  const s = status
+function normalizeStatus(status: string): string {
+  return status
     .replace(/\u00a0/g, " ")
     .trim()
     .toLowerCase()
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ");
-  if (!s) return "other";
+}
+
+export function classifyStatus(status: string): StatusClass {
+  const s = normalizeStatus(status);
+  if (!s) return "pending";
   if (s.includes("sold")) return "sold";
+  if (
+    s.includes("pending") ||
+    s.includes("in transit") ||
+    s.includes("awaiting delivery") ||
+    s.includes("awaiting collection")
+  ) {
+    return "pending";
+  }
   if (
     s.includes("not listed") ||
     s.includes("unlisted") ||
@@ -345,8 +360,21 @@ export function classifyStatus(status: string): StatusClass {
   }
   if (s.includes("available") || s.includes("listed") || s.includes("posted")) return "listed";
   if (s.includes("in stock")) return "onHand";
-  return "other";
+  return "pending";
 }
+
+export const STOCK_FILTERS: { id: string; label: string; match: (pair: { statusClass: StatusClass }) => boolean }[] = [
+  { id: "all", label: "All", match: () => true },
+  {
+    id: "onhand",
+    label: "On hand",
+    match: (pair) => pair.statusClass === "listed" || pair.statusClass === "notListed" || pair.statusClass === "onHand",
+  },
+  { id: "listed", label: "Listed", match: (pair) => pair.statusClass === "listed" },
+  { id: "not", label: "Not listed", match: (pair) => pair.statusClass === "notListed" },
+  { id: "pending", label: "Pending", match: (pair) => pair.statusClass === "pending" },
+  { id: "sold", label: "Sold", match: (pair) => pair.statusClass === "sold" },
+];
 
 export function budgetForSales(salesCount: number, base: number, bonus: number, every: number): BudgetBreakdown {
   const sales = Math.max(0, Math.floor(Number(salesCount) || 0));
@@ -445,7 +473,7 @@ export function resolveDaysListed(
 }
 
 function attentionFor(pair: Pick<Pair, "statusClass" | "daysListed" | "purchaseDate" | "estimatedSale" | "cost">, today: string) {
-  if (pair.statusClass === "sold") return { needsAttention: false, attentionReason: "" };
+  if (pair.statusClass === "sold" || pair.statusClass === "pending") return { needsAttention: false, attentionReason: "" };
   if ((pair.statusClass === "listed" || pair.statusClass === "onHand") && pair.daysListed != null && pair.daysListed >= 14) {
     return { needsAttention: true, attentionReason: `Listed ${pair.daysListed} days` };
   }
@@ -685,9 +713,11 @@ export function buildPayload(
 
   const listed = pairs.filter((row) => row.statusClass === "listed");
   const notListed = pairs.filter((row) => row.statusClass === "notListed");
+  const pending = pairs.filter((row) => row.statusClass === "pending");
   const onHand = pairs.filter((row) => row.statusClass === "listed" || row.statusClass === "notListed" || row.statusClass === "onHand");
+  const unsold = [...onHand, ...pending];
   const soldRows = pairs.filter((row) => row.statusClass === "sold");
-  const unsoldWithEstimate = onHand.filter((row) => row.estimatedProfit != null && row.estimatedRoi != null);
+  const unsoldWithEstimate = unsold.filter((row) => row.estimatedProfit != null && row.estimatedRoi != null);
 
   const revenue = sumField(sales, "revenue");
   const costOfGoods = sumField(sales, "cost");
@@ -800,16 +830,19 @@ export function buildPayload(
       onHandCount: onHand.length,
       listedCount: listed.length,
       notListedCount: notListed.length,
+      pendingCount: pending.length,
       soldCount: soldRows.length,
       onHandCost: sumField(onHand, "cost"),
       listedCost: sumField(listed, "cost"),
       listedValue: sumField(listed, "listedPrice"),
       notListedCost: sumField(notListed, "cost"),
+      pendingCost: sumField(pending, "cost"),
+      stockCost: moneyRound(sumField(onHand, "cost") + sumField(pending, "cost")),
       avgDaysListed: averageField(listed, "daysListed"),
       estimatedProfit: sumField(unsoldWithEstimate, "estimatedProfit"),
       estimatedRoi: ratioRound(averageRatio(unsoldWithEstimate, "estimatedRoi")),
       estimatedCount: unsoldWithEstimate.length,
-      unsoldCount: onHand.length,
+      unsoldCount: unsold.length,
     },
     thisWeek: {
       start: current.start,
@@ -1018,6 +1051,8 @@ export function illustrateSheets(payload: BooksPayload): SheetView[] {
     ["ESTIMATED ROI (UNSOLD)", formatPctSheet(totals.estimatedRoi)],
     ["ACTIVE STOCK", String(totals.listedCount)],
     ["NOT LISTED", String(totals.notListedCount)],
+    ["PENDING", String(totals.pendingCount)],
+    ["STOCK COST", formatGbpSheet(totals.stockCost)],
   ];
 
   return [

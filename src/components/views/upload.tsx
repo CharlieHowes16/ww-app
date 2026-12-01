@@ -32,7 +32,7 @@ export function UploadView() {
   const pairs = useMemo(
     () =>
       (data?.books.pairs || [])
-        .filter((pair) => pair.statusClass !== "sold")
+        .filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending")
         .sort((a, b) => (a.statusClass === b.statusClass ? a.sku.localeCompare(b.sku) : a.statusClass === "notListed" ? -1 : 1)),
     [data],
   );
@@ -211,7 +211,7 @@ export function UploadView() {
         <section className="rounded-2xl border border-line bg-surface p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 1 · Pair</p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight">Photo upload</h1>
-          <p className="mt-1 text-sm text-muted">Vinted and Depop are on. eBay stays off until you turn it back on. Sold pairs are hidden.</p>
+          <p className="mt-1 text-sm text-muted">Vinted and Depop are on. eBay stays off until you turn it back on. Sold pairs and pairs still in transit are hidden.</p>
           <div className="mt-5">
             <Field label="Pair">
               <button type="button" onClick={() => setOpenPicker((value) => !value)} className={`${inputClass} flex items-center justify-between text-left`}>

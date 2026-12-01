@@ -413,5 +413,22 @@ export function isAvailableForUpload(status: string): boolean {
     .replace(/\s+/g, " ");
   if (!s) return false;
   if (s.includes("sold")) return false;
-  return true;
+  if (
+    s.includes("pending") ||
+    s.includes("in transit") ||
+    s.includes("awaiting delivery") ||
+    s.includes("awaiting collection")
+  ) {
+    return false;
+  }
+  return (
+    s.includes("not listed") ||
+    s.includes("unlisted") ||
+    s.includes("unlist") ||
+    s.includes("to list") ||
+    s.includes("available") ||
+    s.includes("listed") ||
+    s.includes("posted") ||
+    s.includes("in stock")
+  );
 }
