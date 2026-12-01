@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import type { Pair } from "@/lib/books";
 import { formatDayYear } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { Icon } from "./icons";
-import { AttentionPill, roiTone, StatusPill } from "./ui";
+import { AttentionPill, DaysListed, roiTone, StatusPill } from "./ui";
 import { useToast } from "./toast";
 
 export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () => void }) {
@@ -44,7 +45,8 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          <div className="grid grid-cols-2 gap-3">
+          <SplitBar cost={pair.cost} sale={pair.estimatedSale} />
+          <div className="mt-4 grid grid-cols-2 gap-3">
             <Metric label="Buy cost" value={formatGbp(pair.cost)} />
             <Metric label="Estimated sale" value={formatGbp(pair.estimatedSale)} />
             <Metric label="Estimated profit" value={formatGbp(pair.estimatedProfit)} tone={pair.estimatedProfit != null && pair.estimatedProfit < 0 ? "text-bad" : "text-ink"} />
@@ -59,7 +61,10 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             </div>
           ) : null}
           <dl className="mt-6 divide-y divide-line border-y border-line">
-            <Row label="Days listed" value={pair.daysListed == null ? "—" : String(pair.daysListed)} />
+            <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+              <dt className="text-muted">Days listed</dt>
+              <dd><DaysListed days={pair.daysListed} /></dd>
+            </div>
             <Row label="Platform" value={pair.platform || "—"} />
             <Row label="Size" value={pair.size || "—"} />
             <Row label="Gender" value={pair.gender || "—"} />
@@ -76,7 +81,12 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <p className="mt-2 text-sm leading-6 text-soft">{pair.notes || "No note on this pair."}</p>
           </div>
           {pair.attentionReason ? <p className="mt-4 text-sm text-bad">{pair.attentionReason}</p> : null}
-          <div className="mt-5 flex gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
+            {pair.statusClass !== "sold" ? (
+              <Link href={`/upload?sku=${encodeURIComponent(pair.sku)}`} className="inline-flex h-9 items-center rounded-lg bg-ink px-3 text-sm font-medium text-bg">
+                Upload photos for this pair
+              </Link>
+            ) : null}
             <button
               type="button"
               className="h-9 rounded-lg border border-line px-3 text-sm hover:bg-surface-2"
@@ -95,6 +105,33 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function SplitBar({ cost, sale }: { cost: number | null; sale: number | null }) {
+  const max = Math.max(cost || 0, sale || 0, 1);
+  return (
+    <div className="rounded-xl border border-line bg-bg px-3 py-3">
+      <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Cost against estimated sale</div>
+      <div className="mt-3 space-y-2">
+        <Bar label="Buy cost" value={cost} width={((cost || 0) / max) * 100} fill="bg-ink" />
+        <Bar label="Est. sale" value={sale} width={((sale || 0) / max) * 100} fill="bg-accent" />
+      </div>
+    </div>
+  );
+}
+
+function Bar({ label, value, width, fill }: { label: string; value: number | null; width: number; fill: string }) {
+  return (
+    <div>
+      <div className="mb-1 flex justify-between text-xs text-muted">
+        <span>{label}</span>
+        <span className="num text-ink">{formatGbp(value)}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+        <div className={`h-full rounded-full ${fill}`} style={{ width: `${Math.max(value ? 4 : 0, width)}%` }} />
+      </div>
     </div>
   );
 }

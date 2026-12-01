@@ -6,7 +6,7 @@ import { formatDayYear, formatUk } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
-import { Bone, inputClass, roiTone } from "../ui";
+import { Bone, inputClass, RoiPill } from "../ui";
 
 export function SalesView() {
   const books = useBooks();
@@ -26,7 +26,7 @@ export function SalesView() {
         { key: "revenue", label: "Revenue", align: "right", sort: (row) => row.revenue || 0, render: (row) => formatGbp(row.revenue) },
         { key: "cost", label: "Cost", align: "right", sort: (row) => row.cost || 0, render: (row) => formatGbp(row.cost) },
         { key: "profit", label: "Profit", align: "right", sort: (row) => row.profit || 0, render: (row) => formatGbp(row.profit) },
-        { key: "roi", label: "ROI", align: "right", sort: (row) => row.roi || 0, render: (row) => <span className={roiTone(row.roi)}>{formatPct(row.roi)}</span> },
+        { key: "roi", label: "ROI", align: "right", sort: (row) => row.roi || 0, render: (row) => <RoiPill ratio={row.roi} /> },
       ]}
       card={(row) => (
         <CardTitle sku={row.sku} title={row.item} meta={`${formatDayYear(row.date)} · ${row.platform}`} values={[["Revenue", formatGbp(row.revenue)], ["Profit", formatGbp(row.profit)], ["ROI", formatPct(row.roi)]]} />
@@ -53,7 +53,7 @@ export function PurchasesView() {
         { key: "cost", label: "Cost", align: "right", sort: (row) => row.totalCost || 0, render: (row) => formatGbp(row.totalCost) },
         { key: "est", label: "Est. sale", align: "right", sort: (row) => row.revenueEst || 0, render: (row) => formatGbp(row.revenueEst) },
         { key: "profit", label: "Est. profit", align: "right", sort: (row) => row.profitEst || 0, render: (row) => formatGbp(row.profitEst) },
-        { key: "roi", label: "Est. ROI", align: "right", sort: (row) => row.roiEst || 0, render: (row) => <span className={roiTone(row.roiEst)}>{formatPct(row.roiEst)}</span> },
+        { key: "roi", label: "Est. ROI", align: "right", sort: (row) => row.roiEst || 0, render: (row) => <RoiPill ratio={row.roiEst} /> },
       ]}
       card={(row) => (
         <CardTitle sku={row.sku} title={row.product} meta={`${row.size} · ${row.gender}`} values={[["Cost", formatGbp(row.totalCost)], ["Est. profit", formatGbp(row.profitEst)], ["ROI", formatPct(row.roiEst)]]} />
@@ -259,10 +259,10 @@ function Ledger<T>({
                   const pair = pairFor(row, books.data.books);
                   if (pair) setOpen(pair);
                 }}
-                className={`border-b border-line last:border-0 ${pairFor ? "cursor-pointer hover:bg-surface-2" : ""}`}
+                className={`border-b border-line transition-colors last:border-0 ${pairFor ? "cursor-pointer hover:bg-surface-2" : ""}`}
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={`num px-3 py-3 ${column.align === "right" ? "text-right" : ""}`}>{column.render(row)}</td>
+                  <td key={column.key} className={`num px-3 py-3.5 ${column.align === "right" ? "text-right" : ""}`}>{column.render(row)}</td>
                 ))}
               </tr>
             ))}

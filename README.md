@@ -14,6 +14,8 @@ The GitHub repo is public. Spreadsheet IDs, folder IDs, the password, and the se
 
 ![Upload](docs/screenshots/desktop-upload.png)
 
+![Home in dark mode](docs/screenshots/desktop-home-dark.png)
+
 ![Home on a phone](docs/screenshots/mobile-home.png)
 
 ![Stock on a phone](docs/screenshots/mobile-stock.png)

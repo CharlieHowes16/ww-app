@@ -74,6 +74,14 @@ export function NotesView() {
   }, [books.data]);
 
   const composed = useRef(false);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !notes?.length || params.get("compose") === "1") return;
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      opened.current = true;
+      setSelected(notes[0].id);
+    }
+  }, [notes, params]);
   useEffect(() => {
     if (composed.current || params.get("compose") !== "1" || !notes) return;
     composed.current = true;
@@ -206,7 +214,9 @@ export function NotesView() {
           </div>
         ) : (
           <div className="flex min-h-[70vh] flex-col">
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 md:px-6">
+            <div className="border-b border-line px-4 py-3 md:px-6">
+            <div className="mb-2 text-xs text-muted">{noteStamp(current.updatedAt || current.createdAt)}{saving === "saving" ? " · Saving…" : saving === "saved" ? " · Saved" : ""}</div>
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="text-sm text-muted md:hidden" onClick={() => setSelected(null)}>Back</button>
               <div className="flex flex-wrap gap-1">
                 {NOTE_CATEGORIES.map((category) => (
@@ -216,7 +226,6 @@ export function NotesView() {
                 ))}
               </div>
               <div className="ml-auto flex items-center gap-1">
-                <span className="mr-2 text-xs text-muted">{saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : source === "demo" ? "On this device" : ""}</span>
                 <button type="button" aria-label="Pin note" onClick={() => patch(current.id, { pinned: !current.pinned })} className={cn("inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line", current.pinned ? "bg-ink text-bg" : "")}>
                   <Icon name="pin" />
                 </button>
@@ -236,6 +245,7 @@ export function NotesView() {
                   <button type="button" className="h-8 rounded-lg border border-line px-2 text-xs text-bad" onClick={() => setConfirmDelete(true)}>Delete</button>
                 )}
               </div>
+            </div>
             </div>
             <textarea
               value={current.body}
@@ -258,4 +268,15 @@ export function NotesView() {
       </section>
     </div>
   );
+}
+
+function noteStamp(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Not saved yet";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { StatusClass } from "@/lib/books";
+import { formatPct } from "@/lib/format";
 
 export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -73,6 +74,30 @@ export function StatusPill({ statusClass, status }: { statusClass: StatusClass; 
       {item.label}
     </span>
   );
+}
+
+export function RoiPill({ ratio }: { ratio: number | null | undefined }) {
+  const known = ratio != null && Number.isFinite(ratio);
+  const good = known && ratio >= 0.8;
+  const width = known ? Math.max(8, Math.min(100, ratio * 50)) : 0;
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-surface-2 md:inline-block" aria-hidden="true">
+        <span className={cn("block h-full rounded-full", good ? "bg-accent" : known ? "bg-warn" : "bg-line")} style={{ width: `${width}%` }} />
+      </span>
+      <span className={cn("num rounded-full px-2 py-0.5 text-xs font-semibold", good ? "bg-accent-soft text-accent" : known ? "bg-warn-soft text-warn" : "text-muted")}>
+        {formatPct(ratio)}
+      </span>
+    </span>
+  );
+}
+
+export function DaysListed({ days }: { days: number | null | undefined }) {
+  if (days == null) return <span className="text-muted">—</span>;
+  if (days >= 14) {
+    return <span className="num inline-flex rounded-full bg-bad-soft px-2 py-0.5 text-xs font-semibold text-bad">{days}d</span>;
+  }
+  return <span className="num">{days}</span>;
 }
 
 export function AttentionPill({ reason }: { reason?: string }) {

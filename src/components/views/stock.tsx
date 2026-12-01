@@ -3,10 +3,10 @@
 import { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Pair, StatusClass } from "@/lib/books";
-import { formatGbp, formatPct } from "@/lib/format";
+import { formatGbp } from "@/lib/format";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
-import { AttentionPill, Bone, inputClass, roiTone, StatusPill } from "../ui";
+import { AttentionPill, Bone, DaysListed, inputClass, RoiPill, StatusPill } from "../ui";
 
 const FILTERS: { id: string; label: string; match: (pair: Pair) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
@@ -93,7 +93,7 @@ export function StockView() {
           </thead>
           <tbody>
             {rows.map((pair) => (
-              <tr key={pair.sku} onClick={() => setOpen(pair)} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2">
+              <tr key={pair.sku} onClick={() => setOpen(pair)} className="cursor-pointer border-b border-line last:border-0 transition-colors hover:bg-surface-2">
                 <td className="num px-3 py-3 text-muted">{pair.sku}</td>
                 <td className="px-3 py-3">
                   <div className="font-medium">{pair.item}</div>
@@ -105,11 +105,11 @@ export function StockView() {
                     {pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}
                   </div>
                 </td>
-                <td className="num px-3 py-3 text-right">{pair.daysListed ?? "—"}</td>
-                <td className="num px-3 py-3 text-right">{formatGbp(pair.cost)}</td>
-                <td className="num px-3 py-3 text-right">{formatGbp(pair.estimatedSale)}</td>
-                <td className="num px-3 py-3 text-right">{formatGbp(pair.estimatedProfit)}</td>
-                <td className={`num px-3 py-3 text-right ${roiTone(pair.estimatedRoi)}`}>{formatPct(pair.estimatedRoi)}</td>
+                <td className="px-3 py-3.5 text-right"><DaysListed days={pair.daysListed} /></td>
+                <td className="num px-3 py-3.5 text-right">{formatGbp(pair.cost)}</td>
+                <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedSale)}</td>
+                <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedProfit)}</td>
+                <td className="px-3 py-3.5 text-right"><RoiPill ratio={pair.estimatedRoi} /></td>
               </tr>
             ))}
           </tbody>
@@ -127,9 +127,15 @@ export function StockView() {
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <Mini label="Cost" value={formatGbp(pair.cost)} />
               <Mini label="Est. profit" value={formatGbp(pair.estimatedProfit)} />
-              <Mini label="Est. ROI" value={formatPct(pair.estimatedRoi)} className={roiTone(pair.estimatedRoi)} />
+              <span>
+                <span className="block text-[10px] uppercase tracking-[0.12em] text-muted">Est. ROI</span>
+                <RoiPill ratio={pair.estimatedRoi} />
+              </span>
             </div>
-            <div className="mt-2 text-xs text-muted">{pair.daysListed == null ? "Not listed" : `${pair.daysListed} days listed`}{pair.size ? ` · ${pair.size}` : ""}</div>
+            <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+              {pair.daysListed != null ? <DaysListed days={pair.daysListed} /> : <span>Not listed yet</span>}
+              {pair.size ? <span>· {pair.size}</span> : null}
+            </div>
           </button>
         ))}
         {rows.length === 0 ? <p className="py-8 text-sm text-muted">No pairs match.</p> : null}

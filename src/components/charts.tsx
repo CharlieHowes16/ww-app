@@ -2,9 +2,21 @@
 
 import { useState } from "react";
 import type { WeekPoint } from "@/lib/books";
-import { formatDay } from "@/lib/dates";
+import { formatDay, formatDayYear } from "@/lib/dates";
 import { formatGbp } from "@/lib/format";
 import type { RoiBucket } from "@/lib/pricing";
+
+function smooth(points: { x: number; y: number }[]): string {
+  if (!points.length) return "";
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const a = points[i];
+    const b = points[i + 1];
+    const mx = (a.x + b.x) / 2;
+    d += ` C ${mx.toFixed(1)} ${a.y.toFixed(1)}, ${mx.toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+  return d;
+}
 
 function niceMax(value: number): number {
   if (value <= 0) return 100;
@@ -25,8 +37,14 @@ export function RevenueChart({ weeks }: { weeks: WeekPoint[] }) {
   const innerH = h - pad.t - pad.b;
   const x = (index: number) => pad.l + (data.length <= 1 ? innerW / 2 : (index / (data.length - 1)) * innerW);
   const y = (value: number) => pad.t + innerH - (Math.max(0, value) / max) * innerH;
-  const line = (key: "revenue" | "profit") =>
-    data.map((week, index) => `${index === 0 ? "M" : "L"} ${x(index).toFixed(1)} ${y(week[key]).toFixed(1)}`).join(" ");
+  const series = (key: "revenue" | "profit") => data.map((week, index) => ({ x: x(index), y: y(week[key]) }));
+  const line = (key: "revenue" | "profit") => smooth(series(key));
+  const area = (key: "revenue" | "profit") => {
+    const points = series(key);
+    if (!points.length) return "";
+    const base = y(0);
+    return `${smooth(points)} L ${points[points.length - 1].x.toFixed(1)} ${base.toFixed(1)} L ${points[0].x.toFixed(1)} ${base.toFixed(1)} Z`;
+  };
 
   if (!data.length) return <EmptyChart label="No weeks to chart yet." />;
 
@@ -70,11 +88,23 @@ export function RevenueChart({ weeks }: { weeks: WeekPoint[] }) {
             </g>
           );
         })}
+        <defs>
+          <linearGradient id="ww-rev" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--ink)" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="var(--ink)" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="ww-pro" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         {hover != null ? (
           <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={h - pad.b} stroke="var(--line-strong)" />
         ) : null}
-        <path d={line("revenue")} fill="none" stroke="var(--ink)" strokeWidth="2" />
-        <path d={line("profit")} fill="none" stroke="var(--accent)" strokeWidth="2" />
+        <path d={area("revenue")} fill="url(#ww-rev)" />
+        <path d={area("profit")} fill="url(#ww-pro)" />
+        <path d={line("revenue")} fill="none" stroke="var(--ink)" strokeWidth="2.25" />
+        <path d={line("profit")} fill="none" stroke="var(--accent)" strokeWidth="2.25" />
         {data.map((week, index) => (
           <g key={week.start}>
             <rect
@@ -104,7 +134,7 @@ export function RevenueChart({ weeks }: { weeks: WeekPoint[] }) {
           className="pointer-events-none absolute top-2 z-10 w-40 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-[var(--shadow)]"
           style={{ left: `clamp(8px, ${(hover / Math.max(data.length - 1, 1)) * 70}%, calc(100% - 168px))` }}
         >
-          <div className="text-muted">{formatDay(data[hover].start)}</div>
+          <div className="font-medium text-ink">{formatDayYear(data[hover].start)}</div>
           <div className="num mt-1 text-ink">Revenue {formatGbp(data[hover].revenue)}</div>
           <div className="num text-accent">Profit {formatGbp(data[hover].profit)}</div>
           <div className="num text-muted">{data[hover].sales} sales</div>
@@ -188,7 +218,7 @@ export function SpendChart({ weeks }: { weeks: WeekPoint[] }) {
       </svg>
       {hover != null && data[hover] ? (
         <div className="pointer-events-none absolute top-2 right-2 z-10 w-44 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-[var(--shadow)]">
-          <div className="text-muted">{formatDay(data[hover].start)}</div>
+          <div className="font-medium text-ink">{formatDayYear(data[hover].start)}</div>
           <div className="num mt-1">Spent {formatGbp(data[hover].spend)}</div>
           <div className="num text-muted">Budget {formatGbp(data[hover].budget)}</div>
           <div className="num">{formatGbp(data[hover].left)} left</div>
@@ -232,6 +262,32 @@ export function RoiChart({ buckets }: { buckets: RoiBucket[] }) {
           ? `${buckets[hover].count} unsold ${buckets[hover].count === 1 ? "pair" : "pairs"} at ${buckets[hover].label}`
           : "Unsold pairs with a sale estimate. Hover a row."}
       </p>
+    </div>
+  );
+}
+
+export function DashboardChart({ weeks }: { weeks: WeekPoint[] }) {
+  const [mode, setMode] = useState<"result" | "spend">("result");
+  return (
+    <div>
+      <div className="mb-3 inline-flex rounded-lg bg-surface-2 p-1">
+        {(
+          [
+            ["result", "Revenue & profit"],
+            ["spend", "Spend & budget"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setMode(id)}
+            className={`h-8 rounded-md px-3 text-xs font-medium ${mode === id ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === "result" ? <RevenueChart weeks={weeks} /> : <SpendChart weeks={weeks} />}
     </div>
   );
 }

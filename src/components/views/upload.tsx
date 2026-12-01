@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Pair } from "@/lib/books";
 import { formatGbp, parseMoneyInput } from "@/lib/format";
 import { depopFromVinted } from "@/lib/pricing";
@@ -55,6 +55,20 @@ export function UploadView() {
   const [done, setDone] = useState<{ demo: boolean; folders: { label: string; name: string; url: string }[] } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const drag = useRef<number | null>(null);
+  const prefilled = useRef(false);
+
+  useEffect(() => {
+    if (prefilled.current || !pairs.length) return;
+    const wanted = new URLSearchParams(window.location.search).get("sku");
+    if (!wanted) return;
+    const pair = pairs.find((item) => item.sku === wanted);
+    if (!pair) return;
+    prefilled.current = true;
+    setSku(pair.sku);
+    setTitle(titleFromItem(pair.item, pair.size));
+    setSize(SIZES.includes(pair.size) ? pair.size : "");
+    setGender(GENDERS.includes(pair.gender as (typeof GENDERS)[number]) ? pair.gender : "");
+  }, [pairs]);
 
   const selected = pairs.find((pair) => pair.sku === sku) || null;
   const vinted = parseMoneyInput(price);
@@ -195,7 +209,8 @@ export function UploadView() {
     <div className="mx-auto grid w-full max-w-[1120px] gap-4 px-4 py-5 md:px-8 md:py-8 xl:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-4">
         <section className="rounded-2xl border border-line bg-surface p-5">
-          <h1 className="text-lg font-semibold tracking-tight">Photo upload</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 1 · Pair</p>
+          <h1 className="mt-1 text-lg font-semibold tracking-tight">Photo upload</h1>
           <p className="mt-1 text-sm text-muted">Vinted and Depop are on. eBay stays off until you turn it back on. Sold pairs are hidden.</p>
           <div className="mt-5">
             <Field label="Pair">
@@ -222,23 +237,26 @@ export function UploadView() {
               </div>
             ) : null}
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 2 · Price</p>
+          <div className="mt-3 grid gap-4 md:grid-cols-2">
             <Field label="Title">
               <input value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} />
             </Field>
-            <Field label="Vinted price">
-              <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">£</span>
-                <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} className={`${inputClass} num pl-8`} placeholder="0" />
+            <Field label="Vinted price" hint="Depop follows automatically.">
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">£</span>
+                  <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} className={`${inputClass} num pl-8`} placeholder="0" />
+                </div>
+                <div className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-3 ${depop == null ? "bg-surface-2 text-muted" : "bg-accent-soft text-accent"}`}>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">Depop</span>
+                  <span className="num text-sm font-semibold">{depop == null ? "—" : formatGbp(depop)}</span>
+                </div>
               </div>
             </Field>
           </div>
-          <div className="mt-3 rounded-xl border border-line bg-bg px-4 py-3">
-            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Depop price</div>
-            <div className="num mt-1 text-2xl">{depop == null ? "—" : formatGbp(depop)}</div>
-            <p className="mt-1 text-xs text-muted">10% below Vinted, rounded to the nearest pound.</p>
-          </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 3 · Details</p>
+          <div className="mt-3 grid gap-4 md:grid-cols-2">
             <Field label="Size">
               <select value={size} onChange={(event) => setSize(event.target.value)} className={inputClass}>
                 <option value="">Choose</option>
@@ -265,8 +283,9 @@ export function UploadView() {
               <textarea value={flaws} onChange={(event) => setFlaws(event.target.value)} className="min-h-24 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink" />
             </Field>
           </div>
-          <div className="mt-4">
-            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Platforms</div>
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 4 · Platforms</p>
+          <div className="mt-3">
+            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Where it will be listed</div>
             <div className="grid gap-2 sm:grid-cols-3">
               <Toggle label="Vinted" on={platforms.Vinted} onClick={() => setPlatforms((current) => ({ ...current, Vinted: !current.Vinted }))} />
               <Toggle label="Depop" on={platforms.Depop} onClick={() => setPlatforms((current) => ({ ...current, Depop: !current.Depop }))} />
@@ -325,23 +344,31 @@ export function UploadView() {
           if (event.dataTransfer.files?.length) void addFiles(event.dataTransfer.files);
         }}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Photos</h2>
-          <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line px-3 text-sm hover:bg-surface-2">
-            Add
-            <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => {
-              if (event.target.files) void addFiles(event.target.files);
-              event.target.value = "";
-            }} />
-          </label>
-        </div>
-        <p className="mt-2 text-xs leading-5 text-muted">Drop photos here. Tag the outsole, insole, and size label, then keep those three at the end of the set.</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 5 · Photos</p>
+        <label
+          className="mt-3 flex cursor-pointer flex-col items-center rounded-2xl border border-dashed border-line-strong bg-bg px-4 py-8 text-center hover:border-ink"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink">
+            <Icon name="upload" className="h-5 w-5" />
+          </span>
+          <span className="mt-3 text-sm font-medium">Drop photos here</span>
+          <span className="mt-1 text-xs text-muted">or click to choose from your camera roll</span>
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => {
+            if (event.target.files) void addFiles(event.target.files);
+            event.target.value = "";
+          }} />
+        </label>
         <div className="mt-3 rounded-xl border border-line bg-bg p-3">
-          <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Authenticity</div>
-          <ul className="mt-2 space-y-1 text-sm">
+          <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Authenticity checklist</div>
+          <ul className="mt-3 space-y-2">
             {["Outsole", "Insole", "Size label"].map((label) => {
               const have = !missing.includes(label);
-              return <li key={label} className={have ? "text-accent" : "text-warn"}>{have ? "Ready" : "Missing"} · {label}</li>;
+              return (
+                <li key={label} className="flex items-center gap-2 text-sm">
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${have ? "bg-accent text-bg" : "border border-line-strong text-transparent"}`}>✓</span>
+                  <span className={have ? "text-ink" : "text-muted"}>{label}</span>
+                </li>
+              );
             })}
           </ul>
           {!trailing && photos.some((photo) => photo.role) ? <p className="mt-2 text-xs text-warn">Authenticity shots should close the set.</p> : null}
