@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { WeekPoint } from "@/lib/books";
 import { formatDay, formatDayYear } from "@/lib/dates";
 import { formatGbp } from "@/lib/format";
+import type { TrendPoint } from "@/lib/performance";
 import type { RoiBucket } from "@/lib/pricing";
 
 function smooth(points: { x: number; y: number }[]): string {
@@ -294,4 +295,262 @@ export function DashboardChart({ weeks }: { weeks: WeekPoint[] }) {
 
 function EmptyChart({ label }: { label: string }) {
   return <div className="flex h-[220px] items-center justify-center text-sm text-muted">{label}</div>;
+}
+
+const HERO_CREAM = "#F4F1EA";
+const HERO_GREEN = "#3DDC97";
+const HERO_BAD = "#FF8D84";
+
+export function TrendChart({ points, empty }: { points: TrendPoint[]; empty: string }) {
+  const gradientId = useId().replace(/:/g, "");
+  const signal = points.some((point) => point.revenue !== 0 || point.profit !== 0 || point.sales > 0);
+  const initial = useMemo(() => {
+    for (let index = points.length - 1; index >= 0; index -= 1) {
+      const point = points[index];
+      if (point && (point.sales > 0 || point.revenue !== 0 || point.profit !== 0)) return index;
+    }
+    return points.length ? points.length - 1 : null;
+  }, [points]);
+  const [active, setActive] = useState<number | null>(initial);
+  useEffect(() => setActive(initial), [initial]);
+
+  if (!points.length || !signal) {
+    return (
+      <div className="flex h-[168px] flex-col items-center justify-center rounded-2xl border border-[var(--hero-line)] bg-white/[0.03] px-4 text-center">
+        <p className="text-sm text-[var(--hero-muted)]">{empty}</p>
+        {points.length > 1 && points.length <= 8 ? (
+          <div className="mt-4 grid w-full text-[10px] uppercase tracking-[0.12em] text-[var(--hero-faint)]" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+            {points.map((point) => (
+              <span key={point.key} className="text-center">{point.label}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  const selected = active != null ? points[active] : null;
+  const dense = points.length > 14;
+  return (
+    <div>
+      <div className="relative">
+        {dense ? (
+          <AreaTrend points={points} active={active} setActive={setActive} gradientId={gradientId} />
+        ) : (
+          <BarTrend points={points} active={active} setActive={setActive} />
+        )}
+      </div>
+      <ChartLabels points={points} active={active} onPick={setActive} />
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11px] uppercase tracking-[0.14em] text-[var(--hero-faint)]">
+            {selected ? selected.label : "Trend"}
+          </div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+            <span className="num text-[var(--hero-ink)]">Revenue {formatGbp(selected?.revenue ?? 0)}</span>
+            <span className="num" style={{ color: (selected?.profit ?? 0) < 0 ? HERO_BAD : HERO_GREEN }}>
+              Profit {formatGbp(selected?.profit ?? 0)}
+            </span>
+          </div>
+          {selected ? <div className="num mt-0.5 text-xs text-[var(--hero-muted)]">{selected.sales} {selected.sales === 1 ? "sale" : "sales"}</div> : null}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1 text-[10px] uppercase tracking-[0.12em] text-[var(--hero-muted)]">
+          <span className="inline-flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full" style={{ background: HERO_CREAM }} /> Revenue</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full" style={{ background: HERO_GREEN }} /> Profit</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChartLabels({
+  points,
+  active,
+  onPick,
+}: {
+  points: TrendPoint[];
+  active: number | null;
+  onPick: (index: number) => void;
+}) {
+  const sparse = points.length <= 8;
+  return (
+    <div
+      className="mt-1.5 grid text-[10px] text-[var(--hero-faint)]"
+      style={{ gridTemplateColumns: sparse ? `repeat(${points.length}, minmax(0, 1fr))` : "1fr 1fr 1fr" }}
+    >
+      {sparse
+        ? points.map((point, index) => (
+            <button
+              key={point.key}
+              type="button"
+              onClick={() => onPick(index)}
+              className={`truncate px-0.5 text-center ${index === active ? "text-[var(--hero-ink)]" : ""}`}
+            >
+              {point.label}
+            </button>
+          ))
+        : [0, Math.floor((points.length - 1) / 2), points.length - 1].map((index) => (
+            <button
+              key={points[index]?.key || index}
+              type="button"
+              onClick={() => onPick(index)}
+              className={`truncate px-0.5 ${index === 0 ? "text-left" : index === points.length - 1 ? "text-right" : "text-center"} ${index === active ? "text-[var(--hero-ink)]" : ""}`}
+            >
+              {points[index]?.label}
+            </button>
+          ))}
+    </div>
+  );
+}
+
+function indexFromPointer(event: React.PointerEvent<SVGSVGElement>, centers: number[], width: number) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  if (!rect.width || !centers.length) return 0;
+  const x = ((event.clientX - rect.left) / rect.width) * width;
+  let nearest = 0;
+  let best = Infinity;
+  centers.forEach((center, index) => {
+    const distance = Math.abs(center - x);
+    if (distance < best) {
+      best = distance;
+      nearest = index;
+    }
+  });
+  return nearest;
+}
+
+function BarTrend({
+  points,
+  active,
+  setActive,
+}: {
+  points: TrendPoint[];
+  active: number | null;
+  setActive: (index: number) => void;
+}) {
+  const w = 360;
+  const h = 148;
+  const pad = { l: 2, r: 2, t: 12, b: 6 };
+  const innerH = h - pad.t - pad.b;
+  const slot = (w - pad.l - pad.r) / points.length;
+  const low = Math.min(0, ...points.map((point) => point.profit));
+  const high = Math.max(1, ...points.flatMap((point) => [point.revenue, point.profit]));
+  const top = niceMax(Math.max(high, Math.abs(low)));
+  const rangeMin = low < 0 ? -top : 0;
+  const span = top - rangeMin || 1;
+  const yOf = (value: number) => pad.t + innerH - ((value - rangeMin) / span) * innerH;
+  const barW = Math.max(3, Math.min(11, slot * 0.26));
+  const centers = points.map((_, index) => pad.l + slot * index + slot / 2);
+  const zero = yOf(0);
+
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-[148px] w-full"
+      role="img"
+      aria-label="Revenue and profit"
+      onPointerDown={(event) => setActive(indexFromPointer(event, centers, w))}
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" || event.buttons > 0) setActive(indexFromPointer(event, centers, w));
+      }}
+    >
+      <line x1={pad.l} x2={w - pad.r} y1={zero} y2={zero} stroke="rgba(244,241,234,0.16)" />
+      {points.map((point, index) => {
+        const cx = centers[index] ?? 0;
+        const revTop = yOf(point.revenue);
+        const proTop = yOf(point.profit);
+        return (
+          <g key={point.key}>
+            {point.revenue === 0 && point.profit === 0 ? (
+              <rect x={cx - 5} y={zero - 1} width={10} height={2} rx={1} fill="rgba(244,241,234,0.28)" />
+            ) : null}
+            {point.revenue !== 0 ? (
+              <rect x={cx - barW - 1.5} y={Math.min(revTop, zero)} width={barW} height={Math.max(Math.abs(revTop - zero), 2)} rx={2} fill={HERO_CREAM} />
+            ) : null}
+            {point.profit !== 0 ? (
+              <rect
+                x={cx + 1.5}
+                y={Math.min(proTop, zero)}
+                width={barW}
+                height={Math.max(Math.abs(proTop - zero), 2)}
+                rx={2}
+                fill={point.profit < 0 ? HERO_BAD : HERO_GREEN}
+              />
+            ) : null}
+            {active === index ? <rect x={cx - 7} y={h - 3.5} width={14} height={2} rx={1} fill={HERO_CREAM} /> : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function AreaTrend({
+  points,
+  active,
+  setActive,
+  gradientId,
+}: {
+  points: TrendPoint[];
+  active: number | null;
+  setActive: (index: number) => void;
+  gradientId: string;
+}) {
+  const w = 360;
+  const h = 148;
+  const pad = { l: 4, r: 4, t: 12, b: 8 };
+  const innerW = w - pad.l - pad.r;
+  const innerH = h - pad.t - pad.b;
+  const peak = Math.max(1, ...points.flatMap((point) => [point.revenue, Math.max(0, point.profit)]));
+  const top = niceMax(peak);
+  const x = (index: number) => pad.l + (points.length <= 1 ? innerW / 2 : (index / (points.length - 1)) * innerW);
+  const y = (value: number) => pad.t + innerH - (Math.max(0, value) / top) * innerH;
+  const centers = points.map((_, index) => x(index));
+  const series = (key: "revenue" | "profit") => points.map((point, index) => ({ x: x(index), y: y(point[key]) }));
+  const line = (key: "revenue" | "profit") => smooth(series(key));
+  const area = (key: "revenue" | "profit") => {
+    const path = series(key);
+    if (!path.length) return "";
+    const base = y(0);
+    return `${smooth(path)} L ${path[path.length - 1].x.toFixed(1)} ${base.toFixed(1)} L ${path[0].x.toFixed(1)} ${base.toFixed(1)} Z`;
+  };
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-[148px] w-full"
+      role="img"
+      aria-label="Revenue and profit over time"
+      onPointerDown={(event) => setActive(indexFromPointer(event, centers, w))}
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" || event.buttons > 0) setActive(indexFromPointer(event, centers, w));
+      }}
+    >
+      <defs>
+        <linearGradient id={`${gradientId}-rev`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={HERO_CREAM} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={HERO_CREAM} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${gradientId}-pro`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={HERO_GREEN} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={HERO_GREEN} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[0.5, 1].map((step) => (
+        <line key={step} x1={pad.l} x2={w - pad.r} y1={y(top * step)} y2={y(top * step)} stroke="rgba(244,241,234,0.08)" />
+      ))}
+      <path d={area("revenue")} fill={`url(#${gradientId}-rev)`} />
+      <path d={area("profit")} fill={`url(#${gradientId}-pro)`} />
+      <path d={line("revenue")} fill="none" stroke={HERO_CREAM} strokeWidth="2" />
+      <path d={line("profit")} fill="none" stroke={HERO_GREEN} strokeWidth="2" />
+      {active != null && points[active] ? (
+        <line x1={x(active)} x2={x(active)} y1={pad.t} y2={h - pad.b} stroke="rgba(244,241,234,0.28)" />
+      ) : null}
+      {points.map((point, index) => (
+        <g key={point.key}>
+          <circle cx={x(index)} cy={y(point.revenue)} r={active === index ? 3.5 : 2} fill={HERO_CREAM} />
+          <circle cx={x(index)} cy={y(Math.max(0, point.profit))} r={active === index ? 3.5 : 2} fill={point.profit < 0 ? HERO_BAD : HERO_GREEN} />
+        </g>
+      ))}
+    </svg>
+  );
 }

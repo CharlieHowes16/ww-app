@@ -21,8 +21,8 @@
   --info-soft: #e7f0fb;
   --listed: #1d4ed8;
   --listed-soft: #e7efff;
-  --pending: #5e5142;
-  --pending-soft: #f3efe6;
+  --pending: #5c6778;
+  --pending-soft: #eef1f5;
   --mark: #f4f1ea;
   --shadow: 0 16px 40px rgba(22, 23, 28, 0.1);
   color-scheme: light;
@@ -47,8 +47,8 @@
   --info-soft: #172338;
   --listed: #b9cbff;
   --listed-soft: #1a2744;
-  --pending: #e6d7c3;
-  --pending-soft: #2c2822;
+  --pending: #c5cedb;
+  --pending-soft: #232a34;
   --mark: #f4f1ea;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
@@ -106,8 +106,55 @@ body {
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "ss01" 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1, "ss01" 1;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero-panel {
+  --hero-ink: #f4f1ea;
+  --hero-muted: rgba(244, 241, 234, 0.66);
+  --hero-faint: rgba(244, 241, 234, 0.42);
+  --hero-line: rgba(244, 241, 234, 0.12);
+  --hero-profit: #3ddc97;
+  --hero-bad: #ff8d84;
+  background:
+    radial-gradient(90% 70% at 100% -10%, rgba(61, 220, 151, 0.18), transparent 46%),
+    #121316;
+  color: var(--hero-ink);
+  box-shadow: 0 18px 40px rgba(18, 19, 22, 0.16);
+}
+
+.dark .hero-panel {
+  background:
+    radial-gradient(90% 70% at 100% -10%, rgba(61, 220, 151, 0.16), transparent 48%),
+    #17191f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.chip-scroll {
+  scrollbar-width: none;
+}
+
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+body.ww-drawer [data-tabbar] {
+  visibility: hidden;
 }
 
 .ww-mark {

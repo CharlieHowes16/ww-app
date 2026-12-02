@@ -6,7 +6,7 @@ import { formatDayYear, formatUk } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
-import { Bone, inputClass, RoiPill } from "../ui";
+import { Bone, inputClass, PageIntro, RoiPill } from "../ui";
 
 export function SalesView() {
   const books = useBooks();
@@ -29,8 +29,10 @@ export function SalesView() {
         { key: "roi", label: "ROI", align: "right", sort: (row) => row.roi || 0, render: (row) => <RoiPill ratio={row.roi} /> },
       ]}
       card={(row) => (
-        <CardTitle sku={row.sku} title={row.item} meta={`${formatDayYear(row.date)} · ${row.platform}`} values={[["Revenue", formatGbp(row.revenue)], ["Profit", formatGbp(row.profit)], ["ROI", formatPct(row.roi)]]} />
+        <CardTitle sku={row.sku} title={row.item} meta={`${formatDayYear(row.date) || "No date"} · ${row.platform || "—"}`} values={[["Revenue", formatGbp(row.revenue)], ["Profit", formatGbp(row.profit)], ["ROI", formatPct(row.roi)]]} />
       )}
+      title="Sales"
+      detail="What sold, the profit, and the platform."
     />
   );
 }
@@ -56,8 +58,10 @@ export function PurchasesView() {
         { key: "roi", label: "Est. ROI", align: "right", sort: (row) => row.roiEst || 0, render: (row) => <RoiPill ratio={row.roiEst} /> },
       ]}
       card={(row) => (
-        <CardTitle sku={row.sku} title={row.product} meta={`${row.size} · ${row.gender}`} values={[["Cost", formatGbp(row.totalCost)], ["Est. profit", formatGbp(row.profitEst)], ["ROI", formatPct(row.roiEst)]]} />
+        <CardTitle sku={row.sku} title={row.product} meta={`${row.size || "—"} · ${row.gender || "—"}`} values={[["Cost", formatGbp(row.totalCost)], ["Est. profit", formatGbp(row.profitEst)], ["ROI", formatPct(row.roiEst)]]} />
       )}
+      title="Purchases"
+      detail="Cost, the estimate, and who you bought from."
     />
   );
 }
@@ -73,11 +77,14 @@ export function ExpensesView() {
   const total = rows.reduce((sum, row) => sum + (row.cost || 0), 0);
   return (
     <div>
-      <div className="mx-auto flex w-full max-w-[1120px] flex-wrap gap-2 px-4 pt-5 md:px-8">
-        {categories.map((item) => (
-          <button key={item} type="button" onClick={() => setCategory(item)} className={`h-8 rounded-full px-3 text-xs ${category === item ? "bg-ink text-bg" : "border border-line bg-surface"}`}>{item}</button>
-        ))}
-        <span className="num ml-auto self-center text-sm text-muted">{formatGbp(total)}</span>
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 md:px-8">
+        <PageIntro title="Expenses" detail="Everything that is not a pair." />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {categories.map((item) => (
+            <button key={item} type="button" onClick={() => setCategory(item)} className={`h-10 rounded-full px-3.5 text-[13px] font-medium ${category === item ? "bg-ink text-bg" : "border border-line bg-surface text-soft"}`}>{item}</button>
+          ))}
+          <span className="num ml-auto text-sm font-medium text-ink">{formatGbp(total)}</span>
+        </div>
       </div>
       <Ledger
         rows={rows}
@@ -105,8 +112,8 @@ export function BudgetView() {
   const week = data.books.thisWeek;
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-5 md:px-8 md:py-8">
-      <section className="rounded-2xl border border-line bg-surface p-5 md:p-6">
-        <h1 className="text-lg font-semibold tracking-tight">Weekly stock budget</h1>
+      <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
+        <h1 className="text-[26px] font-semibold tracking-tight">Weekly stock budget</h1>
         <p className="mt-1 max-w-xl text-sm text-muted">Thursday to Wednesday. £{data.books.rule.base} to start, plus £{data.books.rule.bonus} for every {data.books.rule.every} sales in that same week. The month in the books runs from the 12th to the 11th.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
           <Stat label="This week" value={`${formatDayYear(week.start).replace(/\s\d{4}$/, "")} – ${formatDayYear(week.end)}`} />
@@ -148,9 +155,10 @@ export function BooksView() {
   const rows = (sheet?.rows || []).filter((row) => !needle || row.join(" ").toLowerCase().includes(needle));
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-5 md:px-8 md:py-8">
-      <div className="flex gap-1.5 overflow-x-auto">
+      <PageIntro title="Books" detail="Every tab in WW Bookkeeping, as it was read." />
+      <div className="chip-scroll -mx-4 flex gap-1.5 overflow-x-auto px-4">
         {data.books.sheets.map((item) => (
-          <button key={item.name} type="button" onClick={() => setName(item.name)} className={`h-8 shrink-0 rounded-full px-3 text-xs ${item.name === sheet?.name ? "bg-ink text-bg" : "border border-line bg-surface"}`}>
+          <button key={item.name} type="button" onClick={() => setName(item.name)} className={`h-10 shrink-0 rounded-full px-3.5 text-[13px] font-medium ${item.name === sheet?.name ? "bg-ink text-bg" : "border border-line bg-surface text-soft"}`}>
             {item.name}
           </button>
         ))}
@@ -158,7 +166,7 @@ export function BooksView() {
       <input value={q} onChange={(event) => setQ(event.target.value)} placeholder={`Search ${sheet?.name || "this tab"}`} className={inputClass} />
       {error ? <p className="text-sm text-bad">{error} <button type="button" onClick={refresh}>Retry</button></p> : null}
       {sheet?.missing ? <p className="text-sm text-muted">This tab is not in the sheet yet.</p> : null}
-      <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-[22px] border border-line bg-surface">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -198,6 +206,8 @@ function Ledger<T>({
   error,
   onRetry,
   bare = false,
+  title,
+  detail,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -208,6 +218,8 @@ function Ledger<T>({
   error: string | null;
   onRetry: () => void;
   bare?: boolean;
+  title?: string;
+  detail?: string;
 }) {
   const books = useBooks();
   const [q, setQ] = useState("");
@@ -229,14 +241,15 @@ function Ledger<T>({
 
   const body = (
     <>
+      {!bare && title ? <PageIntro title={title} detail={detail} /> : null}
       {!bare ? (
         <div className="flex gap-2">
-          <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search" className={inputClass} />
+          <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search" className={inputClass} aria-label={title ? `Search ${title.toLowerCase()}` : "Search"} />
         </div>
       ) : null}
       {error ? <p className="text-sm text-bad">{error} <button type="button" onClick={onRetry}>Retry</button></p> : null}
       {loading ? <Bone className="h-64" /> : null}
-      <div className="hidden overflow-hidden rounded-2xl border border-line bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-[22px] border border-line bg-surface md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -268,16 +281,17 @@ function Ledger<T>({
             ))}
           </tbody>
         </table>
-        {visible.length === 0 && !loading ? <p className="px-4 py-8 text-sm text-muted">Nothing matches.</p> : null}
+        {visible.length === 0 && !loading ? <p className="px-4 py-10 text-sm text-muted">Nothing matches.</p> : null}
       </div>
-      <div className="grid gap-2 md:hidden">
+      <div className="grid gap-2.5 md:hidden">
         {visible.map((row, index) => (
           <button key={index} type="button" onClick={() => {
             if (!pairFor || !books.data) return;
             const pair = pairFor(row, books.data.books);
             if (pair) setOpen(pair);
-          }} className="rounded-2xl border border-line bg-surface p-4 text-left">{card(row)}</button>
+          }} className="min-h-14 rounded-[20px] border border-line bg-surface p-4 text-left">{card(row)}</button>
         ))}
+        {visible.length === 0 && !loading ? <p className="py-8 text-sm text-muted">Nothing matches.</p> : null}
       </div>
       <PairDrawer pair={open} onClose={() => setOpen(null)} />
     </>
@@ -306,7 +320,7 @@ function CardTitle({ sku, title, meta, values }: { sku?: string; title: string; 
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-line bg-bg px-3 py-3">
+    <div className="rounded-2xl border border-line bg-bg px-3 py-3">
       <div className="text-[11px] uppercase tracking-[0.14em] text-muted">{label}</div>
       <div className="num mt-1 text-lg">{value}</div>
     </div>

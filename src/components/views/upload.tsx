@@ -32,7 +32,7 @@ export function UploadView() {
   const pairs = useMemo(
     () =>
       (data?.books.pairs || [])
-        .filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending")
+        .filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending" && pair.statusClass !== "other")
         .sort((a, b) => (a.statusClass === b.statusClass ? a.sku.localeCompare(b.sku) : a.statusClass === "notListed" ? -1 : 1)),
     [data],
   );
@@ -208,7 +208,7 @@ export function UploadView() {
   return (
     <div className="mx-auto grid w-full max-w-[1120px] gap-4 px-4 py-5 md:px-8 md:py-8 xl:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-4">
-        <section className="rounded-2xl border border-line bg-surface p-5">
+        <section className="lift rounded-[22px] border border-line bg-surface p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 1 · Pair</p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight">Photo upload</h1>
           <p className="mt-1 text-sm text-muted">Vinted and Depop are on. eBay stays off until you turn it back on. Sold pairs and pairs still in transit are hidden.</p>
@@ -274,7 +274,7 @@ export function UploadView() {
             <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Condition</div>
             <div className="flex flex-wrap gap-1.5">
               {CONDITIONS.map((option) => (
-                <button key={option} type="button" onClick={() => setCondition(option)} className={`h-8 rounded-full px-3 text-xs ${condition === option ? "bg-ink text-bg" : "border border-line"}`}>{option}</button>
+                <button key={option} type="button" onClick={() => setCondition(option)} className={`h-10 rounded-full px-3.5 text-[13px] font-medium ${condition === option ? "bg-ink text-bg" : "border border-line text-soft"}`}>{option}</button>
               ))}
             </div>
           </div>
@@ -307,7 +307,7 @@ export function UploadView() {
             {errors.map((error) => <li key={error}>{error}</li>)}
           </ul>
         ) : null}
-        <div className="rounded-2xl border border-line bg-surface p-3">
+        <div className="lift rounded-[22px] border border-line bg-surface p-3">
           {busy || progress > 0 ? (
             <div className="mb-3">
               <div className="mb-1 flex justify-between text-xs text-muted"><span>{status || "Done"}</span><span className="num">{progress}%</span></div>
@@ -320,7 +320,7 @@ export function UploadView() {
           </div>
         </div>
         {done ? (
-          <section className="rounded-2xl border border-line bg-surface p-5">
+          <section className="lift rounded-[22px] border border-line bg-surface p-5">
             <h2 className="font-semibold">{done.demo ? "Sample send" : "In Drive"}</h2>
             <p className="mt-1 text-sm text-muted">{done.demo ? "Google Drive is not configured, so nothing was uploaded." : "details.json and details.txt are in each folder. The Posted folder was not touched."}</p>
             <ul className="mt-3 space-y-2 text-sm">
@@ -337,7 +337,7 @@ export function UploadView() {
       </div>
 
       <aside
-        className="rounded-2xl border border-line bg-surface p-4"
+        className="lift rounded-[22px] border border-line bg-surface p-4"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();

@@ -1,0 +1,184 @@
+import type { BooksPayload, Sale, WeekPoint } from "./books";
+import { addIsoDays, formatDay, inSpan, weekStartThursday } from "./dates";
+import { moneyRound, ratioRound, sumField } from "./format";
+
+export type PeriodId = "week" | "month" | "all";
+
+export type TrendPoint = {
+  key: string;
+  label: string;
+  revenue: number;
+  profit: number;
+  sales: number;
+};
+
+export type PeriodSnapshot = {
+  id: PeriodId;
+  title: string;
+  caption: string;
+  revenue: number;
+  profit: number;
+  net: number;
+  expenses: number;
+  margin: number | null;
+  roi: number | null;
+  sales: number;
+  deltaRevenue: number | null;
+  deltaProfit: number | null;
+  compareLabel: string;
+  points: TrendPoint[];
+  /** Sales that count in the headline but have no date, so they cannot sit on the chart. */
+  undated: number;
+};
+
+const WEEKDAYS = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"] as const;
+
+function metrics(sales: Sale[], expenses: number) {
+  const revenue = sumField(sales, "revenue");
+  const cost = sumField(sales, "cost");
+  const profit = moneyRound(revenue - cost);
+  return {
+    revenue,
+    profit,
+    net: moneyRound(profit - expenses),
+    expenses,
+    sales: sales.length,
+    margin: ratioRound(revenue ? profit / revenue : null),
+    roi: ratioRound(cost ? profit / cost : null),
+  };
+}
+
+function bucket(sales: Sale[], key: string, label: string): TrendPoint {
+  const revenue = sumField(sales, "revenue");
+  const cost = sumField(sales, "cost");
+  return {
+    key,
+    label,
+    revenue,
+    profit: moneyRound(revenue - cost),
+    sales: sales.length,
+  };
+}
+
+function saleDayPoints(sales: Sale[]): TrendPoint[] {
+  const byDay = new Map<string, Sale[]>();
+  for (const sale of sales) {
+    if (!sale.date) continue;
+    const list = byDay.get(sale.date) || [];
+    list.push(sale);
+    byDay.set(sale.date, list);
+  }
+  return [...byDay.keys()].sort().map((day) => bucket(byDay.get(day) || [], day, formatDay(day)));
+}
+
+function weekPoint(week: WeekPoint): TrendPoint {
+  return {
+    key: week.start,
+    label: formatDay(week.start),
+    revenue: week.revenue,
+    profit: week.profit,
+    sales: week.sales,
+  };
+}
+
+/** Weeks from the first sale through the latest, keeping quiet weeks when the span stays short. */
+function allTimePoints(weeks: WeekPoint[]): TrendPoint[] {
+  const active = weeks.filter((week) => week.sales > 0 || week.revenue !== 0 || week.profit !== 0);
+  if (!active.length) return [];
+  const first = active[0]?.start || "";
+  const last = active[active.length - 1]?.start || first;
+  const span = weeks.filter((week) => week.start >= first && week.start <= last).map(weekPoint);
+  if (span.length <= 10) return span;
+  if (active.length <= 14) return active.map(weekPoint);
+  const tail = span.length > 24 ? span.slice(-24) : span;
+  return tail;
+}
+
+function monthPoints(sales: Sale[], start: string, end: string): TrendPoint[] {
+  const dated = sales.filter((sale) => sale.date);
+  const days = saleDayPoints(dated);
+  if (days.length <= 8) return days;
+  const points: TrendPoint[] = [];
+  let cursor = weekStartThursday(start);
+  let guard = 0;
+  while (cursor <= end && guard < 8) {
+    const weekEnd = addIsoDays(cursor, 6);
+    const from = cursor < start ? start : cursor;
+    const to = weekEnd > end ? end : weekEnd;
+    const rows = dated.filter((sale) => inSpan(sale.date, from, to));
+    points.push(bucket(rows, from, formatDay(from)));
+    cursor = addIsoDays(cursor, 7);
+    guard += 1;
+  }
+  return points;
+}
+
+export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapshot {
+  if (id === "week") {
+    const start = books.thisWeek.start;
+    const end = books.thisWeek.end;
+    const current = books.sales.filter((sale) => inSpan(sale.date, start, end));
+    const previous = books.sales.filter((sale) => inSpan(sale.date, addIsoDays(start, -7), addIsoDays(end, -7)));
+    const currentMetrics = metrics(current, books.thisWeek.expenses);
+    const previousMetrics = metrics(previous, 0);
+    const points = WEEKDAYS.map((label, index) => {
+      const day = addIsoDays(start, index);
+      return bucket(
+        current.filter((sale) => sale.date === day),
+        day,
+        label,
+      );
+    });
+    return {
+      id,
+      title: "This week",
+      caption: `${formatDay(start)} – ${formatDay(end)}`,
+      ...currentMetrics,
+      deltaRevenue: moneyRound(currentMetrics.revenue - previousMetrics.revenue),
+      deltaProfit: moneyRound(currentMetrics.profit - previousMetrics.profit),
+      compareLabel: "vs last week",
+      points,
+      undated: current.filter((sale) => !sale.date).length,
+    };
+  }
+
+  if (id === "month") {
+    const start = books.thisMonth.start;
+    const end = books.thisMonth.end;
+    const current = books.sales.filter((sale) => inSpan(sale.date, start, end));
+    const index = books.months.findIndex((month) => month.start === start);
+    const prev = index > 0 ? books.months[index - 1] : null;
+    const currentMetrics = metrics(current, books.thisMonth.expenses);
+    return {
+      id,
+      title: "This month",
+      caption: `${formatDay(start)} – ${formatDay(end)}`,
+      ...currentMetrics,
+      deltaRevenue: prev ? moneyRound(currentMetrics.revenue - prev.revenue) : null,
+      deltaProfit: prev ? moneyRound(currentMetrics.profit - prev.profit) : null,
+      compareLabel: "vs last month",
+      points: monthPoints(current, start, end),
+      undated: current.filter((sale) => !sale.date).length,
+    };
+  }
+
+  const first = books.sales.map((sale) => sale.date).filter(Boolean).sort()[0];
+  const headline = metrics(books.sales, books.totals.expenses);
+  return {
+    id,
+    title: "All time",
+    caption: first ? `Since ${formatDay(first)}` : "No dated sales yet",
+    revenue: books.totals.revenue,
+    profit: books.totals.grossProfit,
+    net: books.totals.netProfit,
+    expenses: books.totals.expenses,
+    margin: books.totals.grossMargin,
+    roi: books.totals.roi,
+    sales: books.totals.salesCount,
+    deltaRevenue: null,
+    deltaProfit: null,
+    compareLabel: "",
+    points: books.totals.salesCount <= 8 ? saleDayPoints(books.sales) : allTimePoints(books.weeks),
+    undated: books.sales.filter((sale) => !sale.date).length && headline.sales ? books.sales.filter((sale) => !sale.date).length : 0,
+  };
+}
