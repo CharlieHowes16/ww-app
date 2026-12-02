@@ -14,7 +14,7 @@ The GitHub repo is public. Spreadsheet IDs, folder IDs, the password, and the se
 
 ![Upload](docs/screenshots/desktop-upload.png)
 
-![Home in dark mode](docs/screenshots/desktop-home-dark.png)
+![Home in dark mode](docs/screenshots/mobile-home-dark.png)
 
 ![Home on a phone](docs/screenshots/mobile-home.png)
 
@@ -40,7 +40,7 @@ npm run build
 
 ## What you get
 
-- **Home.** This week’s budget (£250, plus £50 for every 5 sales, Thursday to Wednesday), estimated profit and estimated ROI on unsold stock, revenue, gross and net profit, actual ROI, stock count and cost, and charts. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
+- **Home.** Revenue and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Estimated profit, stock, and needs-attention follow. The Thursday–Wednesday stock budget (£250, plus £50 for every 5 sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
 - **Stock.** Filter, search, and sort, including highest estimated ROI, highest estimated profit, and longest listed. Click a pair for the full detail drawer.
 - **Notes.** Write, pin, categorise, tick off, and delete. Live mode stores them on a `Notes` tab in WW Bookkeeping. The tab is created the first time you open Notes. Demo mode keeps them in the browser.
 - **Upload.** Pick an on-hand pair, type the Vinted price, and the Depop price appears at 10% below, rounded to the nearest pound. Vinted and Depop start on. eBay starts off. Authenticity shots (outsole, insole, size label) can be dragged or stepped to the end of the set.

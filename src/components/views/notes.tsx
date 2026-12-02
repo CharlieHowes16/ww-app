@@ -7,7 +7,7 @@ import { NOTE_CATEGORIES, sortNotes, type Note, type NoteCategory } from "@/lib/
 import { useBooks } from "../books-context";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
-import { Button, cn, inputClass } from "../ui";
+import { Bone, Button, cn, inputClass, PageIntro } from "../ui";
 
 const KEY = "ww-notes-v1";
 
@@ -168,15 +168,15 @@ export function NotesView() {
   return (
     <div className="mx-auto grid w-full min-w-0 max-w-[1120px] md:min-h-[calc(100dvh-56px)] md:grid-cols-[340px_1fr] md:px-8 md:py-6">
       <section className={cn("min-w-0 border-line md:rounded-l-2xl md:border md:bg-surface", current ? "hidden md:block" : "block")}>
-        <div className="flex items-center justify-between gap-2 px-4 py-4">
-          <h1 className="text-lg font-semibold tracking-tight">Notes</h1>
-          <Button onClick={createNote} className="h-9"><Icon name="plus" /> New</Button>
+        <div className="flex items-end justify-between gap-2 px-4 py-4">
+          <PageIntro title="Notes" />
+          <Button onClick={createNote} className="h-10"><Icon name="plus" /> New</Button>
         </div>
         <div className="min-w-0 px-4">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes" className={inputClass} />
           <div className="mt-3 flex flex-wrap gap-1.5 pb-3">
             {["All", "Open", "Done", ...NOTE_CATEGORIES].map((item) => (
-              <button key={item} type="button" onClick={() => setFilter(item)} className={cn("h-7 shrink-0 rounded-full px-2.5 text-[11px] font-medium", filter === item ? "bg-ink text-bg" : "border border-line text-muted")}>
+              <button key={item} type="button" onClick={() => setFilter(item)} className={cn("h-9 shrink-0 rounded-full px-3 text-xs font-medium", filter === item ? "bg-ink text-bg" : "border border-line text-muted")}>
                 {item}
               </button>
             ))}
@@ -184,7 +184,13 @@ export function NotesView() {
         </div>
         <div className="max-h-[calc(100dvh-340px)] overflow-y-auto border-t border-line md:max-h-[calc(100dvh-220px)]">
           {error ? <p className="px-4 py-6 text-sm text-bad">{error}</p> : null}
-          {!notes ? <p className="px-4 py-6 text-sm text-muted">Loading notes…</p> : null}
+          {!notes && !error ? (
+            <div className="space-y-2 px-4 py-4">
+              <Bone className="h-14" />
+              <Bone className="h-14" />
+              <Bone className="h-14" />
+            </div>
+          ) : null}
           {notes && visible.length === 0 ? <p className="px-4 py-8 text-sm text-muted">No notes in this view.</p> : null}
           {visible.map((note) => {
             const title = note.body.trim().split("\n")[0] || "Empty note";
@@ -220,7 +226,7 @@ export function NotesView() {
               <button type="button" className="text-sm text-muted md:hidden" onClick={() => setSelected(null)}>Back</button>
               <div className="flex flex-wrap gap-1">
                 {NOTE_CATEGORIES.map((category) => (
-                  <button key={category} type="button" onClick={() => patch(current.id, { category })} className={cn("h-7 rounded-full px-2.5 text-[11px] font-medium", current.category === category ? "bg-ink text-bg" : "border border-line text-muted")}>
+                  <button key={category} type="button" onClick={() => patch(current.id, { category })} className={cn("h-9 rounded-full px-3 text-xs font-medium", current.category === category ? "bg-ink text-bg" : "border border-line text-muted")}>
                     {category}
                   </button>
                 ))}

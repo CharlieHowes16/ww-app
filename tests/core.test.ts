@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildPayload, budgetForSales, classifyStatus, resolveDaysListed, STOCK_FILTERS } from "@/lib/books";
+import { buildPayload, budgetForSales, classifyStatus, isActionableAttention, resolveDaysListed, STOCK_FILTERS } from "@/lib/books";
 import { addIsoDays, monthWindow, serialToIso, weekStartThursday } from "@/lib/dates";
 import { demoBooks, demoTabs } from "@/lib/demo";
+import { periodSnapshot } from "@/lib/performance";
 import { friendlyGoogleError } from "@/lib/errors";
 import { asNumber, moneyRound } from "@/lib/format";
 import { noteToRow, parseNotes, sortNotes, type Note } from "@/lib/notes";
@@ -74,6 +75,9 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(classifyStatus("")).toBe("pending");
     expect(classifyStatus("Other")).toBe("pending");
     expect(classifyStatus("Reserved")).toBe("pending");
+    expect(classifyStatus("Cancelled")).toBe("other");
+    expect(classifyStatus("canceled")).toBe("other");
+    expect(classifyStatus("Refunded")).toBe("other");
   });
 
   it("counts an unrecognised status in the pending bucket", () => {
@@ -305,6 +309,75 @@ describe("photo folders", () => {
     expect(isAvailableForUpload("Other")).toBe(false);
     expect(isAvailableForUpload("Reserved")).toBe(false);
     expect(isAvailableForUpload("in stock")).toBe(true);
+    expect(isAvailableForUpload("Cancelled")).toBe(false);
+    expect(isAvailableForUpload("Refunded")).toBe(false);
+  });
+
+  it("switches revenue, profit, margin, and sales across week, month, and all time", () => {
+    const books = demoBooks(TODAY);
+    const week = periodSnapshot(books, "week");
+    const month = periodSnapshot(books, "month");
+    const all = periodSnapshot(books, "all");
+    expect(week.sales).toBe(books.thisWeek.sales);
+    expect(week.revenue).toBe(books.thisWeek.revenue);
+    expect(week.profit).toBe(books.thisWeek.profit);
+    expect(week.points).toHaveLength(7);
+    expect(week.points.map((point) => point.label)).toEqual(["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"]);
+    expect(month.revenue).toBe(books.thisMonth.revenue);
+    expect(month.profit).toBe(books.thisMonth.profit);
+    expect(month.sales).toBe(books.thisMonth.sales);
+    expect(all.revenue).toBe(books.totals.revenue);
+    expect(all.profit).toBe(books.totals.grossProfit);
+    expect(all.sales).toBe(books.totals.salesCount);
+    expect(all.roi).toBe(books.totals.roi);
+    expect(all.margin).toBe(books.totals.grossMargin);
+    expect(books.pairs.filter(isActionableAttention).every((pair) => pair.statusClass !== "pending")).toBe(true);
+  });
+
+  it("reads UK dates and pounds, and keeps cancelled rows out of pending and attention", () => {
+    const books = buildPayload(
+      {
+        "Inventory Tracker": {
+          values: [
+            ["SKU", "ITEM", "PURCHASE DATE", "COST", "STATUS"],
+            ["4001", "Cancel Court", "01/11/2026", "£20.00", "Cancelled"],
+            ["4002", "Refund Court", "2026-11-02", 22, "Refunded"],
+            ["4003", "Live Court", "", 18, "Not Listed"],
+          ],
+          display: [
+            ["SKU", "ITEM", "PURCHASE DATE", "COST", "STATUS"],
+            ["4001", "Cancel Court", "01/11/2026", "£20.00", "Cancelled"],
+            ["4002", "Refund Court", "02/11/2026", "£22.00", "Refunded"],
+            ["4003", "Live Court", "", "£18.00", "Not Listed"],
+          ],
+        },
+        "Item Profits": {
+          values: [
+            ["DATE", "ITEM SOLD", "PLATFORM", "REVENUE", "COST PRICE", "SKU"],
+            ["", "Blank date", "Vinted", "£40.00", "£20.00", "9001"],
+            ["15/11/2026", "Dated Court", "Depop", "£50.00", "£25.00", "9002"],
+          ],
+          display: [
+            ["DATE", "ITEM SOLD", "PLATFORM", "REVENUE", "COST PRICE", "SKU"],
+            ["", "Blank date", "Vinted", "£40.00", "£20.00", "9001"],
+            ["15/11/2026", "Dated Court", "Depop", "£50.00", "£25.00", "9002"],
+          ],
+        },
+      },
+      { today: TODAY },
+    );
+    expect(books.pairs.find((pair) => pair.sku === "4001")?.statusClass).toBe("other");
+    expect(books.pairs.find((pair) => pair.sku === "4001")?.needsAttention).toBe(false);
+    expect(books.pairs.find((pair) => pair.sku === "4001")?.purchaseDate).toBe("2026-11-01");
+    expect(books.pairs.find((pair) => pair.sku === "4001")?.cost).toBe(20);
+    expect(books.pairs.find((pair) => pair.sku === "4002")?.statusClass).toBe("other");
+    expect(books.totals.pendingCount).toBe(0);
+    expect(books.pairs.filter(isActionableAttention).some((pair) => pair.statusClass === "pending" || pair.statusClass === "other")).toBe(false);
+    expect(books.sales.find((sale) => sale.sku === "9002")).toMatchObject({ date: "2026-11-15", revenue: 50, cost: 25 });
+    expect(books.sales.find((sale) => sale.sku === "9001")).toMatchObject({ date: "", revenue: 40 });
+    const all = periodSnapshot(books, "all");
+    expect(all.revenue).toBe(90);
+    expect(all.points.map((point) => point.key)).toEqual(["2026-11-15"]);
   });
 
   it("writes gender last and the Depop price just above it", () => {

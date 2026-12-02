@@ -30,7 +30,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         styles,
         className,
       )}
@@ -58,7 +58,14 @@ export function Field({
 }
 
 export const inputClass =
-  "h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-ink";
+  "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-ink";
+
+function closedLabel(status?: string): string {
+  const raw = status?.trim() || "";
+  if (/refund/i.test(raw)) return "Refunded";
+  if (/cancel/i.test(raw)) return "Cancelled";
+  return raw || "Closed";
+}
 
 export function StatusPill({ statusClass, status }: { statusClass: StatusClass; status?: string }) {
   const map: Record<StatusClass, { label: string; className: string }> = {
@@ -67,13 +74,14 @@ export function StatusPill({ statusClass, status }: { statusClass: StatusClass; 
     pending: { label: "Pending", className: "bg-pending-soft text-pending" },
     sold: { label: "Sold", className: "bg-accent-soft text-accent" },
     onHand: { label: "On hand", className: "bg-info-soft text-info" },
-    other: { label: "Pending", className: "bg-pending-soft text-pending" },
+    other: { label: closedLabel(status), className: "bg-surface-2 text-soft" },
   };
   const item = map[statusClass];
   const raw = status?.trim();
   const title = raw && raw.toLowerCase() !== item.label.toLowerCase() ? raw : undefined;
   return (
-    <span title={title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", item.className)}>
+    <span title={title} className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium", item.className)}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {item.label}
     </span>
   );
@@ -113,6 +121,15 @@ export function AttentionPill({ reason }: { reason?: string }) {
 
 export function Bone({ className }: { className?: string }) {
   return <div className={cn("skeleton", className)} />;
+}
+
+export function PageIntro({ title, detail }: { title: string; detail?: string }) {
+  return (
+    <header>
+      <h1 className="text-[26px] font-semibold tracking-tight">{title}</h1>
+      {detail ? <p className="mt-1 max-w-xl text-sm leading-6 text-muted">{detail}</p> : null}
+    </header>
+  );
 }
 
 export function ThemeToggle({ initial = "light" }: { initial?: "light" | "dark" }) {

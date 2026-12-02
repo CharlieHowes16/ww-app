@@ -138,10 +138,12 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
       </aside>
 
       <div className="shell-main flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bg/90 px-4 backdrop-blur-md md:gap-3 md:px-8">
+        <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex h-14 items-center gap-2 px-4 md:gap-3 md:px-8">
           <div className="flex min-w-0 items-center gap-2 md:hidden">
             <Mark className="h-7 w-7" />
             <div className="text-[12px] font-semibold tracking-[0.16em]">WEARWHILE</div>
+            <span className={cn("h-1.5 w-1.5 rounded-full", source === "live" ? "bg-accent" : source === "demo" ? "bg-warn" : "bg-muted")} aria-hidden="true" />
           </div>
           <button
             type="button"
@@ -176,23 +178,28 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
             </button>
             <ThemeToggle />
           </div>
-        </header>
-        <main className="flex-1 pb-24 md:pb-10">{children}</main>
+        </div>
+      </header>
+        <main className="flex-1 pb-28 md:pb-10">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="grid grid-cols-5">
+      <nav data-tabbar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md md:hidden" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}>
+        <div className="grid grid-cols-5 px-1 pt-1">
           {TABS.map((tab) => {
             const active = path === tab.href;
             return (
-              <Link key={tab.href} href={tab.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px]", active ? "text-ink" : "text-muted")}>
-                <Icon name={tab.icon} className="h-5 w-5" />
+              <Link key={tab.href} href={tab.href} className={cn("flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-ink" : "text-muted")}>
+                <span className={cn("flex h-7 w-11 items-center justify-center rounded-full", active ? "bg-ink text-bg" : "")}>
+                  <Icon name={tab.icon} className="h-5 w-5" />
+                </span>
                 {tab.label}
               </Link>
             );
           })}
-          <button type="button" onClick={() => setMore(true)} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px]", MORE.some((item) => item.href === path) ? "text-ink" : "text-muted")}>
-            <Icon name="menu" className="h-5 w-5" />
+          <button type="button" onClick={() => setMore(true)} className={cn("flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", MORE.some((item) => item.href === path) ? "text-ink" : "text-muted")}>
+            <span className={cn("flex h-7 w-11 items-center justify-center rounded-full", MORE.some((item) => item.href === path) ? "bg-ink text-bg" : "")}>
+              <Icon name="menu" className="h-5 w-5" />
+            </span>
             More
           </button>
         </div>
@@ -201,11 +208,14 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
       {more ? (
         <div className="fixed inset-0 z-50 md:hidden">
           <button type="button" className="absolute inset-0 bg-ink/30" aria-label="Close menu" onClick={() => setMore(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-line bg-surface p-3 pb-6">
+          <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] border border-line bg-surface px-3 pt-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 20px)" }}>
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
+            <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">More</div>
             {MORE.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setMore(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-2">
-                <Icon name={item.icon} />
+              <Link key={item.href} href={item.href} onClick={() => setMore(false)} className={cn("flex min-h-14 items-center gap-3 rounded-2xl px-3", path === item.href ? "bg-surface-2" : "hover:bg-surface-2")}>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg text-ink">
+                  <Icon name={item.icon} />
+                </span>
                 <span>
                   <span className="block text-sm font-medium">{item.label}</span>
                   <span className="block text-xs text-muted">{item.detail}</span>
@@ -315,7 +325,7 @@ function CommandPalette({
   return (
     <div className="fixed inset-0 z-[60]">
       <button type="button" className="absolute inset-0 bg-ink/40" aria-label="Close search" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Command palette" className="relative mx-auto mt-[10vh] w-[min(560px,calc(100%-24px))] overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow)]">
+      <div role="dialog" aria-modal="true" aria-label="Command palette" className="relative mx-auto mt-[max(12px,env(safe-area-inset-top))] w-[min(560px,calc(100%-16px))] overflow-hidden rounded-[22px] border border-line bg-surface shadow-[var(--shadow)] sm:mt-[10vh]">
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Icon name="search" className="h-4 w-4 text-muted" />
           <input

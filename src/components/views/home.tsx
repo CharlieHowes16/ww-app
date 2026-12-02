@@ -3,61 +3,209 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Pair, Sale } from "@/lib/books";
+import { isActionableAttention } from "@/lib/books";
 import { formatDay, formatDayYear, formatWeekday } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
+import { periodSnapshot, type PeriodId } from "@/lib/performance";
 import { roiBuckets } from "@/lib/pricing";
 import { useBooks } from "../books-context";
-import { DashboardChart, RoiChart } from "../charts";
+import { RoiChart, TrendChart } from "../charts";
 import { PairDrawer } from "../drawer";
 import { RoiCalculator } from "../roi";
-import { AttentionPill, Bone, roiTone, StatusPill } from "../ui";
+import { Bone, cn, roiTone, StatusPill } from "../ui";
+
+const PERIODS: { id: PeriodId; label: string }[] = [
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+  { id: "all", label: "All time" },
+];
 
 export function HomeView() {
   const { data, loading, error, refresh } = useBooks();
+  const [period, setPeriod] = useState<PeriodId>("all");
   const [open, setOpen] = useState<Pair | null>(null);
+
   if (error && !data) {
     return (
       <Frame>
-        <div className="rounded-2xl border border-line bg-surface p-8">
-          <h1 className="text-lg font-semibold">The books didn’t load</h1>
-          <p className="mt-2 text-sm text-muted">{error}</p>
-          <button type="button" onClick={refresh} className="mt-4 h-10 rounded-lg bg-ink px-4 text-sm text-bg">Try again</button>
+        <div className="rounded-[22px] border border-line bg-surface p-8">
+          <h1 className="text-lg font-semibold tracking-tight">The books didn’t load</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">{error}</p>
+          <button type="button" onClick={refresh} className="mt-5 h-11 rounded-xl bg-ink px-4 text-sm font-medium text-bg">Try again</button>
         </div>
       </Frame>
     );
   }
   if (!data || (loading && !data.books)) return <HomeSkeleton />;
+
   const books = data.books;
+  const snapshot = periodSnapshot(books, period);
   const week = books.thisWeek;
   const pct = week.budget > 0 ? Math.min(100, (week.spend / week.budget) * 100) : 0;
   const over = week.spend > week.budget;
+  const attention = books.pairs
+    .filter((pair) => isActionableAttention(pair))
+    .sort((a, b) => (b.daysListed ?? 0) - (a.daysListed ?? 0) || a.sku.localeCompare(b.sku));
 
   return (
     <Frame>
-      <section className="lift relative overflow-hidden rounded-2xl border border-line bg-surface p-5 md:p-7">
-        <div className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />
+      <section className="hero-panel relative overflow-hidden rounded-[24px] px-5 py-5 md:px-7 md:py-7">
+        <div className="grid items-center gap-6 lg:grid-cols-[minmax(280px,440px)_minmax(0,1fr)]">
+          <div>
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--hero-muted)]">Revenue</div>
+              <div className="mt-1 text-sm text-[var(--hero-muted)]">{snapshot.caption}</div>
+              <PeriodSwitch period={period} onChange={setPeriod} className="mt-4 hidden w-full lg:flex" />
+            </div>
+            <div aria-live="polite">
+              <div className="num mt-4 text-[42px] leading-none font-semibold tracking-[-0.04em] md:text-[52px]">
+                {formatGbp(snapshot.revenue)}
+              </div>
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div className="text-[15px] text-[var(--hero-muted)]">
+                  Profit{" "}
+                  <span className={`num text-[22px] font-semibold tracking-tight ${snapshot.profit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-profit)]"}`}>
+                    {formatGbp(snapshot.profit)}
+                  </span>
+                </div>
+                {snapshot.deltaProfit != null ? (
+                  <div className={`num text-xs ${snapshot.deltaProfit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-muted)]"}`}>
+                    {signedGbp(snapshot.deltaProfit)} {snapshot.compareLabel}
+                  </div>
+                ) : null}
+              </div>
+              {snapshot.expenses > 0 ? (
+                <p className="num mt-1 text-xs text-[var(--hero-faint)]">Net {formatGbp(snapshot.net)} after expenses</p>
+              ) : null}
+              <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--hero-line)] border-y border-[var(--hero-line)]">
+                <HeroStat label="Margin" value={formatPct(snapshot.margin)} />
+                <HeroStat label="ROI" value={formatPct(snapshot.roi)} />
+                <HeroStat label="Sales" value={String(snapshot.sales)} />
+              </div>
+            </div>
+          </div>
+          <div className="min-w-0">
+            <TrendChart
+              points={snapshot.points}
+              empty={
+                snapshot.undated > 0
+                  ? "Those sales have no date, so there is nothing to plot yet."
+                  : period === "week"
+                    ? "No sales this week."
+                    : period === "month"
+                      ? "No sales this month."
+                      : "No sales to chart yet."
+              }
+            />
+            <PeriodSwitch period={period} onChange={setPeriod} className="mt-4 flex lg:hidden" />
+          </div>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Metric
+          label="Est. profit"
+          value={formatGbp(books.totals.estimatedProfit)}
+          detail={`In ${books.totals.estimatedCount} unsold pairs`}
+          tone={books.totals.estimatedProfit < 0 ? "text-bad" : "text-accent"}
+        />
+        <Metric
+          label="Est. ROI"
+          value={formatPct(books.totals.estimatedRoi)}
+          detail="Unsold pairs with an estimate"
+          tone={roiTone(books.totals.estimatedRoi)}
+        />
+        <Metric
+          label="On hand"
+          value={String(books.totals.onHandCount)}
+          detail={`${formatGbp(books.totals.onHandCost)} · ${books.totals.listedCount} listed`}
+        />
+        <Metric
+          label="Not listed"
+          value={String(books.totals.notListedCount)}
+          detail={`${books.totals.pendingCount} pending · ${formatGbp(books.totals.pendingCost)}`}
+        />
+      </section>
+
+      <section className="lift overflow-hidden rounded-[22px] border border-line bg-surface">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 md:px-5">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight">Needs attention</h2>
+            <p className="mt-0.5 text-xs text-muted">Listed too long, sitting unlisted, or missing an estimate.</p>
+          </div>
+          <Link href="/stock?filter=attention" className="inline-flex h-9 items-center rounded-full px-3 text-xs font-medium text-soft hover:bg-surface-2">
+            {attention.length ? <span className="num">{attention.length}</span> : "Stock"}
+          </Link>
+        </div>
+        <div className="border-t border-line">
+          {attention.length ? (
+            attention.slice(0, 5).map((pair) => (
+              <button
+                key={pair.sku}
+                type="button"
+                onClick={() => setOpen(pair)}
+                className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-surface-2 md:px-5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{pair.item}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                    <span className="num">{pair.sku}</span>
+                    <StatusPill statusClass={pair.statusClass} status={pair.status} />
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="num block text-sm">{formatGbp(pair.estimatedProfit)}</span>
+                  <span className="mt-0.5 block text-xs text-bad">{pair.attentionReason}</span>
+                </span>
+              </button>
+            ))
+          ) : (
+            <p className="px-4 py-8 text-sm text-muted md:px-5">All clear. Nothing in hand is waiting on you.</p>
+          )}
+        </div>
+      </section>
+
+      <section className="grid gap-3 lg:grid-cols-2">
+        <Widget kicker="Ready to list" title="Highest estimated ROI" href="/stock?filter=not" empty="Nothing waiting to list.">
+          {books.priorityToList.map((pair) => (
+            <PairRow key={pair.sku} pair={pair} metric={formatPct(pair.estimatedRoi)} metricClass={roiTone(pair.estimatedRoi)} sub={formatGbp(pair.estimatedProfit)} onOpen={() => setOpen(pair)} />
+          ))}
+        </Widget>
+        <Widget kicker="Slow movers" title="Listed 14 days or more" href="/stock?filter=listed" empty="Nothing has been listed that long." tone="bad">
+          {books.slowMovers.filter((pair) => (pair.daysListed ?? 0) >= 14).map((pair) => (
+            <PairRow key={pair.sku} pair={pair} metric={pair.daysListed == null ? "—" : `${pair.daysListed}d`} metricClass={pair.daysListed != null && pair.daysListed >= 14 ? "text-bad" : "text-ink"} sub={pair.platform || "Listed"} onOpen={() => setOpen(pair)} />
+          ))}
+        </Widget>
+      </section>
+
+      <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Weekly budget · Thu–Wed</div>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Spending · Thu–Wed</div>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight">
               {formatDay(week.start)} – {formatDayYear(week.end)}
-            </h1>
+            </h2>
           </div>
-          <div className={`rounded-full px-3 py-1 text-xs font-medium ${over ? "bg-bad-soft text-bad" : "bg-accent-soft text-accent"}`}>{week.daysLeft} {week.daysLeft === 1 ? "day" : "days"} left</div>
+          <div className="flex items-center gap-2">
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${over ? "bg-bad-soft text-bad" : "bg-surface-2 text-soft"}`}>
+              {week.daysLeft} {week.daysLeft === 1 ? "day" : "days"} left
+            </span>
+            <Link href="/budget" className="inline-flex h-9 items-center rounded-full px-3 text-xs font-medium text-soft hover:bg-surface-2">Budget</Link>
+          </div>
         </div>
-        <div className="mt-6 grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
+        <div className="mt-5 grid gap-5 md:grid-cols-[1.4fr_0.8fr] md:items-end">
           <div>
             <div className="flex items-end justify-between gap-3">
               <div>
                 <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Spent</div>
-                <div className={`num mt-1 text-4xl font-semibold tracking-tight ${over ? "text-bad" : "text-ink"}`}>{formatGbp(week.spend)}</div>
+                <div className={`num mt-1 text-[32px] font-semibold tracking-tight ${over ? "text-bad" : "text-ink"}`}>{formatGbp(week.spend)}</div>
               </div>
               <div className="text-right">
                 <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Budget</div>
-                <div className="num mt-1 text-2xl text-soft">{formatGbp(week.budget)}</div>
+                <div className="num mt-1 text-xl text-soft">{formatGbp(week.budget)}</div>
               </div>
             </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2" role="meter" aria-valuemin={0} aria-valuemax={week.budget} aria-valuenow={week.spend} aria-label="Weekly spend">
               <div className={`h-full rounded-full ${over ? "bg-bad" : "bg-accent"}`} style={{ width: `${pct}%` }} />
             </div>
             <div className="mt-2 flex justify-between text-sm text-muted">
@@ -65,9 +213,9 @@ export function HomeView() {
               <span>{week.bonus > 0 ? `Includes ${formatGbp(week.bonus)} bonus` : "£250 base"}</span>
             </div>
           </div>
-          <div className="rounded-xl border border-line bg-bg px-4 py-4">
+          <div className="rounded-2xl border border-line bg-bg px-4 py-4">
             <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Sales to the next £50</div>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex gap-2" aria-hidden="true">
               {Array.from({ length: week.every }, (_, index) => (
                 <span key={index} className={`h-3 w-3 rounded-full ${index < week.toward ? "bg-accent" : "border border-line-strong bg-surface"}`} />
               ))}
@@ -80,119 +228,134 @@ export function HomeView() {
         </div>
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-3">
-        <Kpi featured icon="£" label="Estimated profit" value={formatGbp(books.totals.estimatedProfit)} detail={`Sitting in ${books.totals.estimatedCount} unsold pairs`} tone={books.totals.estimatedProfit < 0 ? "text-bad" : "text-accent"} />
-        <Kpi featured icon="%" label="Estimated ROI" value={formatPct(books.totals.estimatedRoi)} detail="Average across unsold stock with an estimate" tone={roiTone(books.totals.estimatedRoi)} />
-        <Kpi featured icon="£" label="Actual profit" value={formatGbp(books.totals.netProfit)} detail={`Net, after ${formatGbp(books.totals.expenses)} expenses`} tone={books.totals.netProfit < 0 ? "text-bad" : "text-accent"} />
-      </section>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Revenue" value={formatGbp(books.totals.revenue)} detail={`${books.totals.salesCount} sales · avg ${formatGbp(books.totals.avgSell)}`} />
-        <Kpi label="Gross profit" value={formatGbp(books.totals.grossProfit)} detail={`Margin ${formatPct(books.totals.grossMargin)}`} />
-        <Kpi label="Actual ROI" value={formatPct(books.totals.roi)} detail="On cost of goods sold" tone={roiTone(books.totals.roi)} />
-        <Kpi label="Stock on hand" value={String(books.totals.onHandCount)} detail={`${books.totals.listedCount} listed · ${books.totals.notListedCount} not listed · ${formatGbp(books.totals.onHandCost)} in hand · ${books.totals.pendingCount} pending · ${formatGbp(books.totals.pendingCost)}`} />
-      </section>
-
-      <p className="text-sm text-muted">
-        This month {formatDay(books.thisMonth.start)} – {formatDayYear(books.thisMonth.end)} · revenue <span className="num text-ink">{formatGbp(books.thisMonth.revenue)}</span> · spend <span className="num text-ink">{formatGbp(books.thisMonth.spend)}</span> · net cashflow <span className="num text-ink">{formatGbp(books.thisMonth.netCashflow)}</span>
-      </p>
-
       <section className="grid gap-3 xl:grid-cols-5">
-        <Card className="xl:col-span-3" title="Performance" detail="Thursday to Wednesday. Hover a point for the exact figures.">
-          <DashboardChart weeks={books.weeks} />
+        <Card className="xl:col-span-3" title="Latest sales" detail="Tap a sale to open the pair." href="/sales">
+          {books.latestSales.length ? (
+            <div className="divide-y divide-line">
+              {books.latestSales.map((sale) => (
+                <SaleRow
+                  key={`${sale.sku}-${sale.date}-${sale.rowNumber}`}
+                  sale={sale}
+                  onOpen={() => {
+                    const pair = books.pairs.find((item) => item.sku === sale.sku);
+                    if (pair) setOpen(pair);
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">No sales yet.</p>
+          )}
         </Card>
-        <Card className="xl:col-span-2" title="Buy ROI" detail="Pick a cost or type one. Sale prices update immediately.">
+        <Card className="xl:col-span-2" title="Buy ROI" detail="Type a cost. Sale prices update immediately.">
           <RoiCalculator />
           <div className="mt-5 border-t border-line pt-4">
             <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">ROI spread</div>
-            <RoiChart buckets={roiBuckets(books.pairs.filter((pair) => pair.statusClass !== "sold").map((pair) => pair.estimatedRoi))} />
+            <RoiChart buckets={roiBuckets(books.pairs.filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending" && pair.statusClass !== "other").map((pair) => pair.estimatedRoi))} />
           </div>
         </Card>
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-3">
-        <Widget tone="good" kicker="Ready to list" title="Highest estimated ROI" href="/stock" empty="Nothing waiting to list.">
-          {books.priorityToList.map((pair) => (
-            <PairRow key={pair.sku} pair={pair} metric={formatPct(pair.estimatedRoi)} metricClass={roiTone(pair.estimatedRoi)} sub={formatGbp(pair.estimatedProfit)} onOpen={() => setOpen(pair)} />
-          ))}
-        </Widget>
-        <Widget tone="bad" kicker="Slow movers" title="Listed 14 days or more" href="/stock" empty="No listed pairs yet.">
-          {books.slowMovers.map((pair) => (
-            <PairRow key={pair.sku} pair={pair} metric={pair.daysListed == null ? "—" : `${pair.daysListed}d`} metricClass={pair.daysListed != null && pair.daysListed >= 14 ? "text-bad" : "text-ink"} sub={pair.attentionReason || pair.platform} onOpen={() => setOpen(pair)} />
-          ))}
-        </Widget>
-        <Widget title="Latest sales" href="/sales" empty="No sales yet.">
-          {books.latestSales.map((sale) => (
-            <SaleRow key={`${sale.sku}-${sale.date}`} sale={sale} onOpen={() => {
-              const pair = books.pairs.find((item) => item.sku === sale.sku);
-              if (pair) setOpen(pair);
-            }} />
-          ))}
-        </Widget>
-      </section>
       {books.warnings.length ? <p className="text-sm text-warn">{books.warnings.join(" ")}</p> : null}
       <PairDrawer pair={open} onClose={() => setOpen(null)} />
-      <p className="sr-only">{todayLabel(books.today)}</p>
+      <p className="sr-only">{formatWeekday(books.today)}</p>
     </Frame>
   );
 }
 
-function todayLabel(iso: string) {
-  return formatWeekday(iso);
+function signedGbp(value: number): string {
+  if (value > 0) return `+${formatGbp(value)}`;
+  return formatGbp(value);
 }
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 px-4 py-5 md:px-8 md:py-8">{children}</div>;
-}
-
-function Card({ title, detail, className = "", children }: { title: string; detail: string; className?: string; children: React.ReactNode }) {
+function PeriodSwitch({ period, onChange, className }: { period: PeriodId; onChange: (id: PeriodId) => void; className?: string }) {
   return (
-    <section className={`lift rounded-2xl border border-line bg-surface p-5 ${className}`}>
-      <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1 mb-4 text-xs text-muted">{detail}</p>
-      {children}
-    </section>
+    <div role="radiogroup" aria-label="Period" className={cn("rounded-full bg-white/10 p-1", className)}>
+      {PERIODS.map((item) => {
+        const selected = period === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "h-10 min-w-0 flex-1 basis-0 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors",
+              selected ? "bg-[var(--hero-ink)] text-[#121316]" : "text-[var(--hero-muted)]",
+            )}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function Kpi({ label, value, detail, featured = false, tone = "text-ink", icon }: { label: string; value: string; detail: string; featured?: boolean; tone?: string; icon?: string }) {
+function HeroStat({ label, value }: { label: string; value: string }) {
   return (
-    <article className={`rounded-2xl border border-line bg-surface p-4 md:p-5 ${featured ? "lift" : ""}`}>
-      <div className="flex items-center gap-2">
-        {icon ? <span className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-semibold ${featured ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted"}`}>{icon}</span> : null}
-        <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{label}</div>
-      </div>
-      <div className={`num mt-3 font-semibold leading-none tracking-tight ${featured ? "text-[34px]" : "text-[26px]"} ${tone}`}>{value}</div>
+    <div className="px-2 py-3 first:pl-0 last:pr-0">
+      <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--hero-faint)]">{label}</div>
+      <div className="num mt-1 text-lg font-semibold tracking-tight">{value}</div>
+    </div>
+  );
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-4 md:gap-5 md:px-8 md:py-8">{children}</div>;
+}
+
+function Metric({ label, value, detail, tone = "text-ink" }: { label: string; value: string; detail: string; tone?: string }) {
+  return (
+    <article className="rounded-[20px] border border-line bg-surface px-4 py-4">
+      <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{label}</div>
+      <div className={`num mt-2 text-[26px] leading-none font-semibold tracking-tight ${tone}`}>{value}</div>
       <div className="mt-2 text-xs leading-5 text-muted">{detail}</div>
     </article>
   );
 }
 
-function Widget({ title, kicker, tone = "neutral", href, empty, children }: { title: string; kicker?: string; tone?: "good" | "bad" | "neutral"; href: string; empty: string; children: React.ReactNode }) {
-  const list = Array.isArray(children) ? children.filter(Boolean) : [children];
-  const wash = tone === "good" ? "bg-accent-soft text-accent" : tone === "bad" ? "bg-bad-soft text-bad" : "bg-surface-2 text-muted";
+function Card({ title, detail, href, className = "", children }: { title: string; detail: string; href?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className="lift overflow-hidden rounded-2xl border border-line bg-surface">
-      <div className="flex items-center justify-between px-4 py-3">
+    <section className={`lift rounded-[22px] border border-line bg-surface p-5 ${className}`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+          <p className="mt-1 text-xs text-muted">{detail}</p>
+        </div>
+        {href ? <Link href={href} className="text-xs font-medium text-muted hover:text-ink">View</Link> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Widget({ title, kicker, tone = "good", href, empty, children }: { title: string; kicker?: string; tone?: "good" | "bad"; href: string; empty: string; children: React.ReactNode }) {
+  const list = Array.isArray(children) ? children.filter(Boolean) : [children];
+  const wash = tone === "bad" ? "bg-bad-soft text-bad" : "bg-accent-soft text-accent";
+  return (
+    <section className="lift overflow-hidden rounded-[22px] border border-line bg-surface">
+      <div className="flex items-center justify-between px-4 py-3.5 md:px-5">
         <div>
           {kicker ? <div className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${wash}`}>{kicker}</div> : null}
-          <h2 className="mt-1 text-sm font-semibold">{title}</h2>
+          <h2 className="mt-1 text-sm font-semibold tracking-tight">{title}</h2>
         </div>
-        <Link href={href} className="text-xs font-medium text-muted hover:text-ink">View</Link>
+        <Link href={href} className="inline-flex h-9 items-center text-xs font-medium text-muted hover:text-ink">View</Link>
       </div>
-      <div className="divide-y divide-line border-t border-line px-4">{list.length ? children : <p className="py-6 text-sm text-muted">{empty}</p>}</div>
+      <div className="divide-y divide-line border-t border-line px-4 md:px-5">{list.length ? children : <p className="py-6 text-sm text-muted">{empty}</p>}</div>
     </section>
   );
 }
 
 function PairRow({ pair, metric, metricClass, sub, onOpen }: { pair: Pair; metric: string; metricClass: string; sub: string; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-surface-2">
+    <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{pair.item}</span>
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
           <span className="num">{pair.sku}</span>
-          <StatusPill statusClass={pair.statusClass} />
-          {pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}
+          <StatusPill statusClass={pair.statusClass} status={pair.status} />
         </span>
       </span>
       <span className="text-right">
@@ -205,10 +368,10 @@ function PairRow({ pair, metric, metricClass, sub, onOpen }: { pair: Pair; metri
 
 function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-2.5 text-left">
+    <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{sale.item}</span>
-        <span className="text-xs text-muted">{formatDay(sale.date)} · {sale.platform}</span>
+        <span className="text-xs text-muted">{formatDay(sale.date) || "No date"} · {sale.platform || "—"}</span>
       </span>
       <span className="text-right">
         <span className="num block text-sm">{formatGbp(sale.revenue)}</span>
@@ -221,14 +384,12 @@ function SaleRow({ sale, onOpen }: { sale: Sale; onOpen: () => void }) {
 function HomeSkeleton() {
   return (
     <Frame>
-      <Bone className="h-56 w-full rounded-2xl" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 8 }, (_, index) => <Bone key={index} className="h-28 rounded-2xl" />)}
+      <Bone className="h-[460px] rounded-[24px] md:h-[380px]" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => <Bone key={index} className="h-[108px] rounded-[20px]" />)}
       </div>
-      <div className="grid gap-3 xl:grid-cols-5">
-        <Bone className="h-72 xl:col-span-3" />
-        <Bone className="h-72 xl:col-span-2" />
-      </div>
+      <Bone className="h-48 rounded-[22px]" />
+      <Bone className="h-40 rounded-[22px]" />
     </Frame>
   );
 }

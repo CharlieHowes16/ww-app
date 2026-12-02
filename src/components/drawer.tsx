@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Pair } from "@/lib/books";
 import { formatDayYear } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
@@ -13,24 +14,31 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
   const toast = useToast();
   useEffect(() => {
     if (!pair) return;
+    document.body.classList.add("ww-drawer");
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("ww-drawer");
+      window.removeEventListener("keydown", onKey);
+    };
   }, [pair, onClose]);
 
-  if (!pair) return null;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!pair || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" aria-label="Close details" className="absolute inset-0 bg-ink/30" onClick={onClose} />
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-end md:items-stretch">
+      <button type="button" aria-label="Close details" className="absolute inset-0 bg-ink/40" onClick={onClose} />
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="pair-title"
-        className="relative flex h-full w-full max-w-[440px] flex-col border-l border-line bg-surface shadow-[var(--shadow)]"
+        className="relative flex max-h-[min(92dvh,860px)] w-full flex-col rounded-t-[24px] border border-line bg-surface shadow-[var(--shadow)] md:h-full md:max-h-none md:max-w-[440px] md:rounded-none md:border-y-0 md:border-r-0"
       >
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong md:hidden" />
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <div className="num text-[11px] font-medium tracking-[0.14em] text-muted">{pair.sku}</div>
@@ -44,7 +52,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <Icon name="close" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">
           <SplitBar cost={pair.cost} sale={pair.estimatedSale} />
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Metric label="Buy cost" value={formatGbp(pair.cost)} />
@@ -85,7 +93,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <p className="mt-5 text-sm text-muted">In transit. Listing waits until this pair is in hand.</p>
           ) : null}
           <div className={`${pair.statusClass === "pending" ? "mt-3" : "mt-5"} flex flex-wrap gap-2`}>
-            {pair.statusClass !== "sold" && pair.statusClass !== "pending" ? (
+            {pair.statusClass !== "sold" && pair.statusClass !== "pending" && pair.statusClass !== "other" ? (
               <Link href={`/upload?sku=${encodeURIComponent(pair.sku)}`} className="inline-flex h-9 items-center rounded-lg bg-ink px-3 text-sm font-medium text-bg">
                 Upload photos for this pair
               </Link>
@@ -108,7 +116,8 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
           </div>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -412,6 +412,7 @@ export function isAvailableForUpload(status: string): boolean {
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ");
   if (!s) return false;
+  if (s.includes("cancel") || s.includes("refund")) return false;
   if (s.includes("sold")) return false;
   if (
     s.includes("pending") ||

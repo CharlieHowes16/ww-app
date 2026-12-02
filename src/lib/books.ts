@@ -341,6 +341,7 @@ function normalizeStatus(status: string): string {
 export function classifyStatus(status: string): StatusClass {
   const s = normalizeStatus(status);
   if (!s) return "pending";
+  if (s.includes("cancel") || s.includes("refund")) return "other";
   if (s.includes("sold")) return "sold";
   if (
     s.includes("pending") ||
@@ -363,7 +364,15 @@ export function classifyStatus(status: string): StatusClass {
   return "pending";
 }
 
-export const STOCK_FILTERS: { id: string; label: string; match: (pair: { statusClass: StatusClass }) => boolean }[] = [
+export function isActionableAttention(pair: { needsAttention?: boolean; statusClass: StatusClass }): boolean {
+  return Boolean(pair.needsAttention) && pair.statusClass !== "pending" && pair.statusClass !== "sold" && pair.statusClass !== "other";
+}
+
+export const STOCK_FILTERS: {
+  id: string;
+  label: string;
+  match: (pair: { statusClass: StatusClass; needsAttention?: boolean }) => boolean;
+}[] = [
   { id: "all", label: "All", match: () => true },
   {
     id: "onhand",
@@ -372,6 +381,7 @@ export const STOCK_FILTERS: { id: string; label: string; match: (pair: { statusC
   },
   { id: "listed", label: "Listed", match: (pair) => pair.statusClass === "listed" },
   { id: "not", label: "Not listed", match: (pair) => pair.statusClass === "notListed" },
+  { id: "attention", label: "Attention", match: (pair) => isActionableAttention(pair) },
   { id: "pending", label: "Pending", match: (pair) => pair.statusClass === "pending" },
   { id: "sold", label: "Sold", match: (pair) => pair.statusClass === "sold" },
 ];
@@ -473,7 +483,9 @@ export function resolveDaysListed(
 }
 
 function attentionFor(pair: Pick<Pair, "statusClass" | "daysListed" | "purchaseDate" | "estimatedSale" | "cost">, today: string) {
-  if (pair.statusClass === "sold" || pair.statusClass === "pending") return { needsAttention: false, attentionReason: "" };
+  if (pair.statusClass === "sold" || pair.statusClass === "pending" || pair.statusClass === "other") {
+    return { needsAttention: false, attentionReason: "" };
+  }
   if ((pair.statusClass === "listed" || pair.statusClass === "onHand") && pair.daysListed != null && pair.daysListed >= 14) {
     return { needsAttention: true, attentionReason: `Listed ${pair.daysListed} days` };
   }
