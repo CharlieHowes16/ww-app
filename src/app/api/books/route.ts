@@ -1,3 +1,4 @@
+import { googleHttpStatus } from "@/lib/errors";
 import { loadBooks } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
       books: result.payload,
     });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Could not load the books." }, { status: 502 });
+    const error = err instanceof Error ? err.message : "Could not load the books.";
+    return Response.json({ error }, { status: googleHttpStatus(error, 502) });
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { BooksPayload } from "@/lib/books";
 
 export type BooksResponse = {
@@ -28,25 +28,35 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const flight = useRef<Promise<void> | null>(null);
 
   const load = useCallback(async (fresh: boolean) => {
-    setRefreshing(true);
-    try {
-      const res = await fetch(fresh ? "/api/books?fresh=1" : "/api/books", { cache: "no-store" });
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
+    if (flight.current) return flight.current;
+    const run = (async () => {
+      setRefreshing(true);
+      try {
+        const res = await fetch(fresh ? "/api/books?fresh=1" : "/api/books", { cache: "no-store" });
+        if (res.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+        const body = (await res.json()) as BooksResponse;
+        if (!res.ok) throw new Error(body.error || "Could not load the books.");
+        setData(body);
+        setError(null);
+        sessionStorage.setItem(CACHE, JSON.stringify(body));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not load the books.");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      const body = (await res.json()) as BooksResponse;
-      if (!res.ok) throw new Error(body.error || "Could not load the books.");
-      setData(body);
-      setError(null);
-      sessionStorage.setItem(CACHE, JSON.stringify(body));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the books.");
+    })();
+    flight.current = run;
+    try {
+      await run;
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (flight.current === run) flight.current = null;
     }
   }, []);
 

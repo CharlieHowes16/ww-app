@@ -1,6 +1,7 @@
 import { londonToday } from "@/lib/dates";
 import { demoNotes } from "@/lib/demo";
 import { googleReady } from "@/lib/config";
+import { googleHttpStatus } from "@/lib/errors";
 import { loadNotes, saveNotes } from "@/lib/google";
 import { emptyNote, isNoteCategory, type Note } from "@/lib/notes";
 
@@ -14,7 +15,8 @@ export async function GET() {
     const result = await loadNotes();
     return Response.json({ ...result, today: londonToday() });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Could not load notes." }, { status: 502 });
+    const error = err instanceof Error ? err.message : "Could not load notes.";
+    return Response.json({ error }, { status: googleHttpStatus(error, 502) });
   }
 }
 
@@ -26,7 +28,8 @@ export async function PUT(request: Request) {
     const saved = await saveNotes(notes);
     return Response.json({ source: "live", notes: saved });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Could not save notes." }, { status: 502 });
+    const error = err instanceof Error ? err.message : "Could not save notes.";
+    return Response.json({ error }, { status: googleHttpStatus(error, 502) });
   }
 }
 
