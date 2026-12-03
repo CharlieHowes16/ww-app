@@ -23,6 +23,8 @@
   --listed-soft: #e7efff;
   --pending: #5c6778;
   --pending-soft: #eef1f5;
+  --hot: #c2410c;
+  --hot-soft: #fde8d4;
   --mark: #f4f1ea;
   --shadow: 0 16px 40px rgba(22, 23, 28, 0.1);
   color-scheme: light;
@@ -49,6 +51,8 @@
   --listed-soft: #1a2744;
   --pending: #c5cedb;
   --pending-soft: #232a34;
+  --hot: #ffb07a;
+  --hot-soft: #2a1c14;
   --mark: #f4f1ea;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
@@ -76,6 +80,8 @@
   --color-listed-soft: var(--listed-soft);
   --color-pending: var(--pending);
   --color-pending-soft: var(--pending-soft);
+  --color-hot: var(--hot);
+  --color-hot-soft: var(--hot-soft);
 }
 
 * {
