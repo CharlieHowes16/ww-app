@@ -1,4 +1,4 @@
-import { addIsoDays, weekStartThursday } from "./dates";
+import { addIsoDays, weekStartSunday } from "./dates";
 import { applyIllustratedSheets, buildPayload, type BooksPayload, type TabGrid, type Tabs } from "./books";
 import { emptyNote, type Note } from "./notes";
 
@@ -22,10 +22,12 @@ type Seed = {
   channel: string;
   grade: string;
   sheetDays: number | null;
+  delivered: number | null;
+  dispatch: number | null;
 };
 
 /**
- * Fictional catalogue. Offsets are days from the Thursday that starts the current week.
+ * Fictional catalogue. Offsets are days from the Sunday that starts the current week.
  * None of these pairs, sellers, or amounts are from WW Bookkeeping.
  */
 const SEEDS: Seed[] = [
@@ -46,7 +48,7 @@ const SEEDS: Seed[] = [
   ["1015", "Pier 27 - Green - UK 7.5", "Women's", "UK 7.5", 33, "Available", "eBay, Vinted", -16, -12, null, 60, null, "", "pier.market", "eBay (sample)", "A"],
   ["1016", "Sable Court - Brown - UK 8", "Men's", "UK 8", 35, "Available", "Vinted", -32, -28, null, 54, null, "", "sable.room", "Vinted (sample)", "B"],
   ["1017", "Quay Low - White - UK 6", "Women's", "UK 6", 16, "Available", "Depop", -45, -40, null, 40, null, "", "quay.desk", "Depop (sample)", "A"],
-  ["1018", "Cinder Low - White - UK 9", "Men's", "UK 9", 22, "Not Listed", "", -6, null, null, 52, null, "", "cinder.lane", "Vinted (sample)", "A"],
+  ["1018", "Cinder Low - White - UK 9", "Men's", "UK 9", 22, "Not Listed", "", -14, null, null, 52, null, "", "cinder.lane", "Vinted (sample)", "A"],
   ["1019", "Marrow Runner - Grey - UK 4", "Women's", "UK 4", 19, "Not Listed", "", 1, null, null, 58, null, "", "marrow.studio", "Vinted (sample)", "A"],
   ["1020", "Oak Lane - Black - UK 11", "Men's", "UK 11", 26, "Not Listed", "", 2, null, null, 44, null, "", "oak.shelf", "eBay (sample)", "B"],
   ["1021", "Northline Court - Green - UK 5", "Women's", "UK 5", 20, "Not Listed", "", 4, null, null, 49, null, "", "north.shop", "Depop (sample)", "A"],
@@ -55,6 +57,7 @@ const SEEDS: Seed[] = [
   ["1024", "Alto Runner - Fog - UK 6", "Men's", "UK 6", 15, "Pending", "", -1, null, null, 80, null, "", "alto.studio", "Vinted (sample)", "A"],
   ["1025", "Sable Court - Olive - UK 5", "Women's", "UK 5", 24, "In Transit", "", -3, null, null, 55, null, "", "sable.room", "Vinted (sample)", "B"],
   ["1026", "Pier 27 - Stone - UK 10", "Men's", "UK 10", 28, "Awaiting Delivery", "", -20, null, null, null, null, "", "pier.market", "Vinted (sample)", "A"],
+  ["1027", "Keel Studio - Coal - UK 8", "Men's", "UK 8", 27, "Sold", "Vinted", -12, -8, -1, null, null, "", "keel.studio", "Vinted (sample)", "A"],
 ].map((row) => ({
   sku: row[0] as string,
   item: row[1] as string,
@@ -73,6 +76,8 @@ const SEEDS: Seed[] = [
   channel: row[14] as string,
   grade: row[15] as string,
   sheetDays: row[0] === "1026" ? 21 : null,
+  delivered: row[0] === "1018" ? -10 : row[0] === "1027" ? -8 : null,
+  dispatch: row[5] === "Sold" && row[0] !== "1027" ? (row[9] as number | null) : null,
 }));
 
 const EXPENSES: [number, string, string, number, string, string][] = [
@@ -94,7 +99,7 @@ function grid(headers: string[], rows: unknown[][]): TabGrid {
 }
 
 export function demoTabs(today: string): Tabs {
-  const week = weekStartThursday(today);
+  const week = weekStartSunday(today);
   const at = (offset: number | null, clamp = false): string => {
     if (offset == null) return "";
     const iso = addIsoDays(week, offset);
@@ -102,13 +107,15 @@ export function demoTabs(today: string): Tabs {
   };
 
   const inventory = grid(
-    ["SKU", "ITEM", "PURCHASE DATE", "LISTING DATE", "SALE DATE", "COST", "DAYS LISTED", "LISTED PRICE", "STATUS", "PLATFORM"],
+    ["SKU", "ITEM", "PURCHASE DATE", "RECEIVED DATE", "LISTING DATE", "SALE DATE", "DISPATCH DATE", "COST", "DAYS LISTED", "LISTED PRICE", "STATUS", "PLATFORM"],
     SEEDS.map((pair) => [
       pair.sku,
       pair.item,
       at(pair.bought, true),
+      at(pair.delivered, true),
       at(pair.listed, true),
       at(pair.sold, true),
+      at(pair.dispatch, true),
       pair.cost,
       pair.sheetDays ?? "",
       pair.status === "Sold" || pair.status === "Available" ? pair.listPrice ?? "" : "",
@@ -188,7 +195,7 @@ export function demoBooks(today: string): BooksPayload {
 }
 
 export function demoNotes(today: string): Note[] {
-  const week = weekStartThursday(today);
+  const week = weekStartSunday(today);
   return [
     emptyNote({
       id: "demo-pin",

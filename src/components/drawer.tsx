@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Pair } from "@/lib/books";
+import { unlistedHoldingLabel, type Pair } from "@/lib/books";
 import { formatDayYear } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { Icon } from "./icons";
@@ -28,6 +28,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!pair || !mounted) return null;
+  const holding = unlistedHoldingLabel(pair.statusClass, pair.daysUnlisted);
 
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-end md:items-stretch">
@@ -77,6 +78,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <Row label="Size" value={pair.size || "—"} />
             <Row label="Gender" value={pair.gender || "—"} />
             <Row label="Bought" value={formatDayYear(pair.purchaseDate) || "—"} />
+            <Row label="Delivered" value={formatDayYear(pair.receivedDate) || "—"} />
             <Row label="Listed" value={formatDayYear(pair.listingDate) || "—"} />
             <Row label="Sale date" value={formatDayYear(pair.saleDate) || "—"} />
             <Row label="Listed price" value={formatGbp(pair.listedPrice)} />
@@ -89,6 +91,10 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <p className="mt-2 text-sm leading-6 text-soft">{pair.notes || "No note on this pair."}</p>
           </div>
           {pair.attentionReason ? <p className="mt-4 text-sm text-bad">{pair.attentionReason}</p> : null}
+          {pair.atHomeAlertLabel && pair.atHomeAlertLabel !== pair.attentionReason ? (
+            <p className="mt-4 text-sm text-bad">{pair.atHomeAlertLabel}</p>
+          ) : null}
+          {holding && holding !== pair.attentionReason ? <p className="mt-4 text-sm text-muted">{holding}</p> : null}
           {pair.statusClass === "pending" ? (
             <p className="mt-5 text-sm text-muted">In transit. Listing waits until this pair is in hand.</p>
           ) : null}

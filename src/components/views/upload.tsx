@@ -9,6 +9,7 @@ import {
   CATEGORIES,
   CONDITIONS,
   GENDERS,
+  listingIssues,
   MAX_PHOTOS,
   missingAuthenticity,
   moveAuthenticityToEnd,
@@ -118,16 +119,16 @@ export function UploadView() {
   }
 
   async function submit() {
-    const problems: string[] = [];
-    if (!selected) problems.push("Choose a pair from stock.");
-    if (!title.trim()) problems.push("Add a title.");
-    if (!vinted) problems.push("Enter the Vinted price.");
-    if (!size) problems.push("Choose a UK size.");
-    if (!gender) problems.push("Choose men’s or women’s.");
-    if (!condition) problems.push("Choose a condition.");
-    if (!platforms.Vinted && !platforms.Depop && !platforms.eBay) problems.push("Turn on a platform.");
-    if (!photos.length) problems.push("Add at least one photo.");
-    if (missing.length) problems.push(`Authenticity shots still needed: ${missing.join(", ")}.`);
+    const problems = listingIssues({
+      hasPair: Boolean(selected),
+      title,
+      price: vinted,
+      size,
+      gender,
+      condition,
+      platformCount: Number(platforms.Vinted) + Number(platforms.Depop) + Number(platforms.eBay),
+      photoCount: photos.length,
+    });
     setErrors(problems);
     if (problems.length || !selected || !vinted) return;
 
@@ -359,7 +360,8 @@ export function UploadView() {
           }} />
         </label>
         <div className="mt-3 rounded-xl border border-line bg-bg p-3">
-          <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Authenticity checklist</div>
+          <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Shot guide</div>
+          <p className="mt-1 text-xs leading-5 text-muted">Optional. Send whatever you already have. Outsole, insole, and size label are useful at the end of the set, and they never hold a send back.</p>
           <ul className="mt-3 space-y-2">
             {["Outsole", "Insole", "Size label"].map((label) => {
               const have = !missing.includes(label);
@@ -371,7 +373,7 @@ export function UploadView() {
               );
             })}
           </ul>
-          {!trailing && photos.some((photo) => photo.role) ? <p className="mt-2 text-xs text-warn">Authenticity shots should close the set.</p> : null}
+          {!trailing && photos.some((photo) => photo.role) ? <p className="mt-2 text-xs text-muted">Authenticity shots usually close the set. You can still send.</p> : null}
           <button type="button" className="mt-3 text-xs text-ink underline" onClick={() => setPhotos((current) => moveAuthenticityToEnd(current))}>Move authenticity shots to the end</button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">

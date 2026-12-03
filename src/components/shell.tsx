@@ -13,6 +13,7 @@ import { cn, ThemeToggle } from "./ui";
 const NAV = [
   { href: "/", label: "Home", icon: "home" as const, group: "Overview" },
   { href: "/stock", label: "Stock", icon: "stock" as const, group: "Catalogue" },
+  { href: "/at-home", label: "At home", icon: "home" as const, group: "Catalogue" },
   { href: "/sales", label: "Sales", icon: "sales" as const, group: "Catalogue" },
   { href: "/purchases", label: "Purchases", icon: "purchases" as const, group: "Catalogue" },
   { href: "/budget", label: "Budget", icon: "budget" as const, group: "Money" },
@@ -30,9 +31,10 @@ const TABS = [
 ];
 
 const MORE = [
+  { href: "/at-home", label: "At home", icon: "home" as const, detail: "Pairs in the house right now" },
   { href: "/sales", label: "Sales", icon: "sales" as const, detail: "What sold, and the profit" },
   { href: "/purchases", label: "Purchases", icon: "purchases" as const, detail: "Cost, estimate, seller" },
-  { href: "/budget", label: "Budget", icon: "budget" as const, detail: "Thursday to Wednesday" },
+  { href: "/budget", label: "Budget", icon: "budget" as const, detail: "Sunday to Saturday" },
   { href: "/expenses", label: "Expenses", icon: "expenses" as const, detail: "Everything that is not stock" },
   { href: "/books", label: "Books", icon: "books" as const, detail: "Every tab in the sheet" },
 ];
@@ -40,6 +42,7 @@ const MORE = [
 const TITLES: Record<string, string> = {
   "/": "Home",
   "/stock": "Stock",
+  "/at-home": "At home",
   "/sales": "Sales",
   "/purchases": "Purchases",
   "/budget": "Budget",

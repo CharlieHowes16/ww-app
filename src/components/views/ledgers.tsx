@@ -114,7 +114,7 @@ export function BudgetView() {
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-5 md:px-8 md:py-8">
       <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
         <h1 className="text-[26px] font-semibold tracking-tight">Weekly stock budget</h1>
-        <p className="mt-1 max-w-xl text-sm text-muted">Thursday to Wednesday. £{data.books.rule.base} to start, plus £{data.books.rule.bonus} for every {data.books.rule.every} sales in that same week. The month in the books runs from the 12th to the 11th.</p>
+        <p className="mt-1 max-w-xl text-sm text-muted">Sunday to Saturday, starting fresh each Sunday. £{data.books.rule.base} to start, plus £{data.books.rule.bonus} for every {data.books.rule.every} sales in that same week. The month in the books runs from the 12th to the 11th.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
           <Stat label="This week" value={`${formatDayYear(week.start).replace(/\s\d{4}$/, "")} – ${formatDayYear(week.end)}`} />
           <Stat label="Spent" value={formatGbp(week.spend)} />

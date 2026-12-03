@@ -1,4 +1,4 @@
-/** Thursday-to-Wednesday budget weeks, and the 12th-to-11th bookkeeping month. */
+/** Sunday-to-Saturday budget weeks, and the 12th-to-11th bookkeeping month. */
 
 export function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -30,10 +30,10 @@ export function daysBetween(start: string, end: string): number {
   return Math.round(ms / 86400000);
 }
 
-/** Thursday is the first day of a Wearwhile week. */
-export function weekStartThursday(iso: string): string {
+/** Sunday is the first day of a Wearwhile week. Saturday closes it. */
+export function weekStartSunday(iso: string): string {
   const dt = parseIso(iso);
-  const delta = (dt.getUTCDay() - 4 + 7) % 7;
+  const delta = dt.getUTCDay();
   return addIsoDays(iso, -delta);
 }
 

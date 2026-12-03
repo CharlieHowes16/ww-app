@@ -1,6 +1,6 @@
 # Wearwhile
 
-A private web app for the Wearwhile books. It reads WW Bookkeeping, shows the Thursday–Wednesday stock budget, and sends listing photos to the same Drive folders the bots already use.
+A private web app for the Wearwhile books. It reads WW Bookkeeping, shows the Sunday–Saturday stock budget, and sends listing photos to the same Drive folders the bots already use.
 
 It is a normal website, so there is no Google Apps Script bar and no Apps Script sandbox. Install it on a Windows taskbar or a phone home screen and it opens like an app.
 
@@ -40,13 +40,16 @@ npm run build
 
 ## What you get
 
-- **Home.** Revenue and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Estimated profit, stock, and needs-attention follow. The Thursday–Wednesday stock budget (£250, plus £50 for every 5 sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
+- **Home.** Revenue, costs, and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Costs are the cost of the pairs that sold in that period, so profit is revenue minus costs before expenses. Estimated profit, stock, and needs-attention follow. The Sunday–Saturday stock budget (£250, plus £50 for every 5 sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
 - **Stock.** Filter, search, and sort, including highest estimated ROI, highest estimated profit, and longest listed. Click a pair for the full detail drawer.
+- **At home.** Pairs physically in the house: not listed, live, and sold but not yet dispatched. Pending buys and completed sales stay out. Time in hand starts at delivery or collection. A not-listed pair that has been home for more than 2 days is marked “Over 2 days — needs photos”. A sold pair still here after the sale date is marked “Sold > 24h — ship now”.
 - **Notes.** Write, pin, categorise, tick off, and delete. Live mode stores them on a `Notes` tab in WW Bookkeeping. The tab is created the first time you open Notes. Demo mode keeps them in the browser.
-- **Upload.** Pick an on-hand pair, type the Vinted price, and the Depop price appears at 10% below, rounded to the nearest pound. Vinted and Depop start on. eBay starts off. Authenticity shots (outsole, insole, size label) can be dragged or stepped to the end of the set.
+- **Upload.** Pick an on-hand pair, type the Vinted price, and the Depop price appears at 10% below, rounded to the nearest pound. Vinted and Depop start on. eBay starts off. The shot guide (outsole, insole, size label) is optional. A send goes through with whatever photos are ready, as long as there is at least one. Authenticity shots can be dragged or stepped to the end of the set.
 - **Sales, Purchases, Budget, Expenses, Books.** The rest of the sheet, searchable, with the same drawer on sales and purchases.
 
-Weeks run Thursday to Wednesday. Months in the books run from the 12th to the 11th, same as Cashflow.
+Weeks run Sunday to Saturday and start fresh every Sunday. Months in the books run from the 12th to the 11th, same as Cashflow.
+
+A Not Listed pair is “unlisted for X days” only from its received date (delivery / in hand). If that date is missing, the pair says “Ready to shoot” instead of counting from the purchase date. Pending pairs stay out of Needs attention.
 
 Estimated sale, profit, and ROI on a pair come from the Purchases tab (`REVENUE EST`, `PROFIT EST`, `ROI EST`), joined on SKU. If a listed pair has no estimate, the listed price is used as the estimated sale.
 
@@ -138,7 +141,7 @@ Categories are App improvements, Sourcing, Operations, and General.
 
 ## Project map
 
-- `src/lib/books.ts` — sheet parsing, budget, estimates, days listed
+- `src/lib/books.ts` — sheet parsing, budget, estimates, days listed, unlisted age from the received date
 - `src/lib/upload.ts` — folder names, photo order, details files
 - `src/lib/pricing.ts` — ROI targets and the Depop price
 - `src/lib/google.ts` — Sheets and Drive, server only
