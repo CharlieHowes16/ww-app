@@ -11,6 +11,7 @@ import { roiBuckets } from "@/lib/pricing";
 import { useBooks } from "../books-context";
 import { RoiChart, TrendChart } from "../charts";
 import { PairDrawer } from "../drawer";
+import { Icon } from "../icons";
 import { RoiCalculator } from "../roi";
 import { Bone, cn, roiTone, StatusPill } from "../ui";
 
@@ -49,6 +50,21 @@ export function HomeView() {
 
   return (
     <Frame>
+      <Link
+        href="/buy-check"
+        className="lift flex min-h-[52px] items-center justify-between gap-3 rounded-full border border-line bg-surface py-1.5 pr-4 pl-1.5 md:max-w-[420px]"
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-bg">
+            <Icon name="check" className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold tracking-tight">Buy Check</span>
+            <span className="block truncate text-[11px] text-muted">Listing ROI before you buy</span>
+          </span>
+        </span>
+        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent">80%+</span>
+      </Link>
       <section className="hero-panel relative overflow-hidden rounded-[24px] px-5 py-5 md:px-7 md:py-7">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(280px,440px)_minmax(0,1fr)]">
           <div>
@@ -267,6 +283,10 @@ export function HomeView() {
         </Card>
         <Card className="xl:col-span-2" title="Buy ROI" detail="Type a cost. Sale prices update immediately.">
           <RoiCalculator />
+          <Link href="/buy-check" className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-bg px-3 text-sm">
+            <span className="font-medium">Check a Vinted listing</span>
+            <span className="text-xs text-muted">Buy Check</span>
+          </Link>
           <div className="mt-5 border-t border-line pt-4">
             <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">ROI spread</div>
             <RoiChart buckets={roiBuckets(books.pairs.filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending" && pair.statusClass !== "other").map((pair) => pair.estimatedRoi))} />
