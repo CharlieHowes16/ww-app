@@ -369,6 +369,35 @@ export function validateSubmission(
   };
 }
 
+export type ListingDraft = {
+  hasPair: boolean;
+  title: string;
+  price: number | null;
+  size: string;
+  gender: string;
+  condition: string;
+  platformCount: number;
+  photoCount: number;
+};
+
+/**
+ * Blocks a send only when a required listing field is missing.
+ * Angles and authenticity shots (outsole, insole, size label) are guidance.
+ * They are not checked here, so a set with at least one photo can be sent.
+ */
+export function listingIssues(draft: ListingDraft): string[] {
+  const problems: string[] = [];
+  if (!draft.hasPair) problems.push("Choose a pair from stock.");
+  if (!draft.title.trim()) problems.push("Add a title.");
+  if (!draft.price) problems.push("Enter the Vinted price.");
+  if (!draft.size) problems.push("Choose a UK size.");
+  if (!draft.gender) problems.push("Choose men’s or women’s.");
+  if (!draft.condition) problems.push("Choose a condition.");
+  if (!draft.platformCount) problems.push("Turn on a platform.");
+  if (draft.photoCount < 1) problems.push("Add at least one photo.");
+  return problems;
+}
+
 export function titleFromItem(item: string, size: string): string {
   let title = item.trim();
   if (size && title.toLowerCase().endsWith(size.toLowerCase())) {

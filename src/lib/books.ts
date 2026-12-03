@@ -1,4 +1,4 @@
-import { addIsoDays, asIso, daysBetween, formatUk, inSpan, inclusiveDays, monthWindow, weekStartThursday } from "./dates";
+import { addIsoDays, asIso, daysBetween, formatUk, inSpan, inclusiveDays, monthWindow, weekStartSunday } from "./dates";
 import {
   asNumber,
   asRatio,
@@ -34,6 +34,10 @@ export type Tabs = Partial<Record<(typeof BOOK_TAB_NAMES)[number], TabGrid>>;
 
 export type StatusClass = "listed" | "notListed" | "pending" | "sold" | "onHand" | "other";
 
+export type AtHomeGroup = "photos" | "live" | "ship";
+
+export type AtHomeAlert = "" | "photos" | "ship";
+
 export type Pair = {
   rowNumber: number;
   sku: string;
@@ -44,6 +48,18 @@ export type Pair = {
   statusClass: StatusClass;
   platform: string;
   purchaseDate: string;
+  /** Date the pair was delivered and in hand. Empty when the sheet has no received date. */
+  receivedDate: string;
+  /** Days since receivedDate. Null when that date is missing, so purchase date is never used as a stand-in. */
+  daysUnlisted: number | null;
+  /** Days since delivery or collection. Null when that date is missing. */
+  daysInHand: number | null;
+  daysSinceSale: number | null;
+  dispatchDate: string;
+  atHome: boolean;
+  atHomeGroup: AtHomeGroup | null;
+  atHomeAlert: AtHomeAlert;
+  atHomeAlertLabel: string;
   listingDate: string;
   saleDate: string;
   cost: number | null;
@@ -216,6 +232,7 @@ export type BooksPayload = {
   expenses: Expense[];
   priorityToList: Pair[];
   slowMovers: Pair[];
+  atHome: Pair[];
   latestSales: Sale[];
   sheets: SheetView[];
 };
@@ -231,6 +248,41 @@ type Spec = {
   keep: (rec: Record<string, unknown>) => boolean;
 };
 
+const RECEIVED_DATE_ALIASES = [
+  "RECEIVED DATE",
+  "DATE RECEIVED",
+  "DELIVERY DATE",
+  "DELIVERED DATE",
+  "DATE DELIVERED",
+  "IN HAND DATE",
+  "DATE IN HAND",
+  "ARRIVAL DATE",
+  "RECEIVED ON",
+  "DELIVERED ON",
+  "COLLECTED DATE",
+  "DATE COLLECTED",
+  "COLLECTED ON",
+  "RECEIVED",
+  "DELIVERED",
+  "COLLECTED",
+];
+
+const DISPATCH_DATE_ALIASES = [
+  "DISPATCH DATE",
+  "DATE DISPATCHED",
+  "DISPATCHED DATE",
+  "DISPATCHED ON",
+  "SHIPPED DATE",
+  "DATE SHIPPED",
+  "SHIPPED ON",
+  "DROPPED OFF DATE",
+  "DATE DROPPED OFF",
+  "DROP OFF DATE",
+  "DROPPED OFF",
+  "DISPATCHED",
+  "SHIPPED",
+];
+
 const INVENTORY_SPEC: Spec = {
   id: "inventory",
   label: "Inventory Tracker",
@@ -240,8 +292,10 @@ const INVENTORY_SPEC: Spec = {
     { key: "sku", aliases: ["SKU"], type: "text" },
     { key: "item", aliases: ["ITEM", "Item"], type: "text" },
     { key: "purchaseDate", aliases: ["PURCHASE DATE"], type: "date" },
+    { key: "receivedDate", aliases: RECEIVED_DATE_ALIASES, type: "date" },
     { key: "listingDate", aliases: ["LISTING DATE"], type: "date" },
     { key: "saleDate", aliases: ["SALE DATE"], type: "date" },
+    { key: "dispatchDate", aliases: DISPATCH_DATE_ALIASES, type: "date" },
     { key: "cost", aliases: ["COST"], type: "money" },
     { key: "daysListed", aliases: ["DAYS LISTED"], type: "number" },
     { key: "listedPrice", aliases: ["LISTED PRICE"], type: "money" },
@@ -277,6 +331,7 @@ const PURCHASE_SPEC: Spec = {
   also: ["date", "product", "sku"],
   fields: [
     { key: "date", aliases: ["DATE"], type: "date" },
+    { key: "receivedDate", aliases: RECEIVED_DATE_ALIASES, type: "date" },
     { key: "type", aliases: ["TYPE"], type: "text" },
     { key: "product", aliases: ["PRODUCT"], type: "text" },
     { key: "size", aliases: ["SIZE"], type: "text" },
@@ -338,11 +393,40 @@ function normalizeStatus(status: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** Awaiting drop-off to a buyer, as opposed to an inbound parcel. */
+export function dispatchKind(status: string): "" | "awaiting" | "done" {
+  const s = normalizeStatus(status);
+  if (!s) return "";
+  const awaiting =
+    s.includes("awaiting dispatch") ||
+    s.includes("to dispatch") ||
+    s.includes("not dispatched") ||
+    s.includes("awaiting postage") ||
+    s.includes("needs postage") ||
+    s.includes("needs posting") ||
+    s.includes("to ship") ||
+    s.includes("needs shipping") ||
+    s.includes("ship now") ||
+    s.includes("awaiting drop") ||
+    s.includes("to drop");
+  if (awaiting) return "awaiting";
+  if (
+    s.includes("dispatched") ||
+    s.includes("dispatch") ||
+    s.includes("shipped") ||
+    s.includes("dropped off") ||
+    s.includes("drop off")
+  ) {
+    return "done";
+  }
+  return "";
+}
+
 export function classifyStatus(status: string): StatusClass {
   const s = normalizeStatus(status);
   if (!s) return "pending";
   if (s.includes("cancel") || s.includes("refund")) return "other";
-  if (s.includes("sold")) return "sold";
+  if (dispatchKind(s) || s.includes("sold")) return "sold";
   if (
     s.includes("pending") ||
     s.includes("in transit") ||
@@ -445,10 +529,10 @@ function findHeader(display: string[][], spec: Spec) {
   return best;
 }
 
-function readRecords(tab: TabGrid | undefined, spec: Spec): { records: Record<string, unknown>[]; error?: string; missing?: boolean } {
-  if (!tab || !tab.display?.length) return { records: [], missing: !tab };
+function readRecords(tab: TabGrid | undefined, spec: Spec): { records: Record<string, unknown>[]; error?: string; missing?: boolean; fieldsFound: string[] } {
+  if (!tab || !tab.display?.length) return { records: [], missing: !tab, fieldsFound: [] };
   const found = findHeader(tab.display, spec);
-  if (!found) return { records: [], error: `Could not find the header row on ${spec.label}.` };
+  if (!found) return { records: [], error: `Could not find the header row on ${spec.label}.`, fieldsFound: [] };
   const records: Record<string, unknown>[] = [];
   for (let r = found.rowIndex + 1; r < tab.display.length; r += 1) {
     const rec: Record<string, unknown> = { rowNumber: r + 1 };
@@ -466,8 +550,105 @@ function readRecords(tab: TabGrid | undefined, spec: Spec): { records: Record<st
     records.push(rec);
     if (records.length >= 2000) break;
   }
-  return { records };
+  return { records, fieldsFound: Object.keys(found.columns) };
 }
+
+/** Days in hand since delivery. Missing or future dates do not fall back to the purchase date. */
+export function daysSinceReceived(receivedOn: string, today: string): number | null {
+  if (!receivedOn || !today || receivedOn > today) return null;
+  return Math.max(0, daysBetween(receivedOn, today));
+}
+
+/** Neutral copy when a Not Listed pair has no received date, otherwise the exact in-hand age. */
+export function unlistedHoldingLabel(statusClass: StatusClass, daysUnlisted: number | null): string {
+  if (statusClass !== "notListed") return "";
+  if (daysUnlisted == null) return "Ready to shoot";
+  return `Unlisted for ${daysUnlisted} ${daysUnlisted === 1 ? "day" : "days"}`;
+}
+
+/** Photo SLA is strictly over 2 days (48 hours) in hand. */
+export const PHOTO_OVERDUE_AFTER_DAYS = 2;
+/** A sold pair still at home is past 24 hours once the sale date is no longer today. */
+export const DISPATCH_OVERDUE_AFTER_DAYS = 1;
+export const PHOTO_OVERDUE_LABEL = "Over 2 days — needs photos";
+export const DISPATCH_OVERDUE_LABEL = "Sold > 24h — ship now";
+
+export function daysInHandLabel(days: number | null): string {
+  if (days == null) return "Delivery not recorded";
+  if (days === 0) return "Arrived today";
+  if (days === 1) return "1 day in hand";
+  return `${days} days in hand`;
+}
+
+export type AtHomeInput = {
+  status: string;
+  statusClass: StatusClass;
+  receivedDate: string;
+  saleDate: string;
+  dispatchDate: string;
+  /** True when the inventory sheet has a dispatch, shipped, or dropped-off column. */
+  dispatchTracked: boolean;
+};
+
+export type AtHomeFacts = {
+  atHome: boolean;
+  atHomeGroup: AtHomeGroup | null;
+  daysInHand: number | null;
+  daysSinceSale: number | null;
+  atHomeAlert: AtHomeAlert;
+  atHomeAlertLabel: string;
+};
+
+/**
+ * Pairs physically in the house: not listed, live, or sold and not yet dispatched.
+ * Pending inbound buys and completed (dispatched) sales stay out.
+ * Age uses the received date only. A missing date does not fall back to purchase date,
+ * and it does not trip the 48-hour photo alert.
+ */
+export function atHomeFacts(pair: AtHomeInput, today: string): AtHomeFacts {
+  const daysInHand = daysSinceReceived(pair.receivedDate, today);
+  const daysSinceSale = daysSinceReceived(pair.saleDate, today);
+  const kind = dispatchKind(pair.status);
+  const shipped = kind === "done" || (pair.statusClass === "sold" && Boolean(pair.dispatchDate));
+  const awaitingDispatch =
+    !shipped &&
+    (kind === "awaiting" || (pair.statusClass === "sold" && pair.dispatchTracked && !pair.dispatchDate));
+  let atHomeGroup: AtHomeGroup | null = null;
+  if (pair.statusClass !== "pending" && pair.statusClass !== "other") {
+    if (awaitingDispatch) atHomeGroup = "ship";
+    else if (pair.statusClass === "notListed") atHomeGroup = "photos";
+    else if (pair.statusClass === "listed" || pair.statusClass === "onHand") atHomeGroup = "live";
+  }
+  let atHomeAlert: AtHomeAlert = "";
+  let atHomeAlertLabel = "";
+  if (atHomeGroup === "photos" && daysInHand != null && daysInHand > PHOTO_OVERDUE_AFTER_DAYS) {
+    atHomeAlert = "photos";
+    atHomeAlertLabel = PHOTO_OVERDUE_LABEL;
+  }
+  if (atHomeGroup === "ship" && daysSinceSale != null && daysSinceSale >= DISPATCH_OVERDUE_AFTER_DAYS) {
+    atHomeAlert = "ship";
+    atHomeAlertLabel = DISPATCH_OVERDUE_LABEL;
+  }
+  return {
+    atHome: atHomeGroup != null,
+    atHomeGroup,
+    daysInHand,
+    daysSinceSale,
+    atHomeAlert,
+    atHomeAlertLabel,
+  };
+}
+
+export const AT_HOME_FILTERS: {
+  id: string;
+  label: string;
+  match: (pair: { atHomeGroup: AtHomeGroup | null }) => boolean;
+}[] = [
+  { id: "all", label: "All at home", match: (pair) => pair.atHomeGroup != null },
+  { id: "photos", label: "Needs photos", match: (pair) => pair.atHomeGroup === "photos" },
+  { id: "live", label: "Live at home", match: (pair) => pair.atHomeGroup === "live" },
+  { id: "ship", label: "Sold — ship now", match: (pair) => pair.atHomeGroup === "ship" },
+];
 
 export function resolveDaysListed(
   listedOn: string,
@@ -482,16 +663,15 @@ export function resolveDaysListed(
   return Math.max(0, daysBetween(listedOn, end));
 }
 
-function attentionFor(pair: Pick<Pair, "statusClass" | "daysListed" | "purchaseDate" | "estimatedSale" | "cost">, today: string) {
+function attentionFor(pair: Pick<Pair, "statusClass" | "daysListed" | "daysUnlisted" | "estimatedSale" | "cost">) {
   if (pair.statusClass === "sold" || pair.statusClass === "pending" || pair.statusClass === "other") {
     return { needsAttention: false, attentionReason: "" };
   }
   if ((pair.statusClass === "listed" || pair.statusClass === "onHand") && pair.daysListed != null && pair.daysListed >= 14) {
     return { needsAttention: true, attentionReason: `Listed ${pair.daysListed} days` };
   }
-  if (pair.statusClass === "notListed" && pair.purchaseDate) {
-    const age = daysBetween(pair.purchaseDate, today);
-    if (age >= 7) return { needsAttention: true, attentionReason: `Unlisted for ${age} days` };
+  if (pair.statusClass === "notListed" && pair.daysUnlisted != null && pair.daysUnlisted >= 7) {
+    return { needsAttention: true, attentionReason: unlistedHoldingLabel(pair.statusClass, pair.daysUnlisted) };
   }
   if (pair.estimatedSale == null && pair.cost != null) {
     return { needsAttention: true, attentionReason: "No sale estimate" };
@@ -527,8 +707,8 @@ function presentSheet(name: string, display: string[][] | undefined): SheetView 
 
 function enumerateWeeks(firstIso: string, lastIso: string): string[] {
   const weeks: string[] = [];
-  let cursor = weekStartThursday(firstIso);
-  const last = weekStartThursday(lastIso);
+  let cursor = weekStartSunday(firstIso);
+  const last = weekStartSunday(lastIso);
   let guard = 0;
   while (cursor <= last && guard < 120) {
     weeks.push(cursor);
@@ -656,6 +836,12 @@ export function buildPayload(
   }));
 
   const purchaseBySku = new Map<string, Purchase>();
+  const receivedBySku = new Map<string, string>();
+  for (const rec of purchaseRead.records || []) {
+    const sku = String(rec.sku || "");
+    const received = String(rec.receivedDate || "");
+    if (sku && received && !receivedBySku.has(sku)) receivedBySku.set(sku, received);
+  }
   for (const purchase of purchases) {
     if (purchase.sku && !purchaseBySku.has(purchase.sku)) purchaseBySku.set(purchase.sku, purchase);
   }
@@ -664,6 +850,7 @@ export function buildPayload(
     if (sale.sku) saleBySku.set(sale.sku, sale);
   }
 
+  const dispatchTracked = inventoryRead.fieldsFound.includes("dispatchDate");
   const pairs: Pair[] = (inventoryRead.records || []).map((rec) => {
     const item = String(rec.item || "");
     const status = String(rec.status || "");
@@ -682,15 +869,29 @@ export function buildPayload(
     const listingDate = String(rec.listingDate || "");
     const saleDate = String(rec.saleDate || "");
     const purchaseDate = String(rec.purchaseDate || purchase?.date || "");
+    const receivedDate = String(rec.receivedDate || "") || receivedBySku.get(sku) || "";
+    const dispatchDate = String(rec.dispatchDate || "");
     const daysListed = resolveDaysListed(listingDate, saleDate, rec.daysListed as number | null, today);
+    const daysUnlisted = statusClass === "notListed" ? daysSinceReceived(receivedDate, today) : null;
+    const house = atHomeFacts(
+      {
+        status,
+        statusClass,
+        receivedDate,
+        saleDate,
+        dispatchDate,
+        dispatchTracked,
+      },
+      today,
+    );
     const partial = {
       statusClass,
       daysListed,
-      purchaseDate,
+      daysUnlisted,
       estimatedSale,
       cost,
     };
-    const attention = attentionFor(partial, today);
+    const attention = attentionFor(partial);
     return {
       rowNumber: Number(rec.rowNumber),
       sku,
@@ -701,6 +902,15 @@ export function buildPayload(
       statusClass,
       platform: String(rec.platform || ""),
       purchaseDate,
+      receivedDate,
+      daysUnlisted,
+      daysInHand: house.daysInHand,
+      daysSinceSale: house.daysSinceSale,
+      dispatchDate,
+      atHome: house.atHome,
+      atHomeGroup: house.atHomeGroup,
+      atHomeAlert: house.atHomeAlert,
+      atHomeAlertLabel: house.atHomeAlertLabel,
       listingDate,
       saleDate,
       cost,
@@ -775,7 +985,7 @@ export function buildPayload(
   };
 
   const weeks = enumerateWeeks(firstDate, today).map(weekSlice);
-  const currentStart = weekStartThursday(today);
+  const currentStart = weekStartSunday(today);
   let current = weeks.find((week) => week.start === currentStart);
   if (!current) {
     current = weekSlice(currentStart);
@@ -813,6 +1023,13 @@ export function buildPayload(
     return presentSheet(name, tabs[name]?.display);
   });
 
+  const atHome = pairs
+    .filter((row) => row.atHome)
+    .sort((a, b) => {
+      const alert = Number(Boolean(b.atHomeAlert)) - Number(Boolean(a.atHomeAlert));
+      const group = (a.atHomeGroup === "photos" ? 0 : a.atHomeGroup === "live" ? 1 : 2) - (b.atHomeGroup === "photos" ? 0 : b.atHomeGroup === "live" ? 1 : 2);
+      return alert || group || (b.daysInHand ?? -1) - (a.daysInHand ?? -1) || a.sku.localeCompare(b.sku);
+    });
   const priorityToList = [...notListed]
     .sort((a, b) => (b.estimatedRoi ?? -Infinity) - (a.estimatedRoi ?? -Infinity))
     .slice(0, 5);
@@ -825,7 +1042,7 @@ export function buildPayload(
   return {
     today,
     warnings: warnings.filter((item, index, list) => item && list.indexOf(item) === index),
-    rule: { base, bonus, every, week: "Thursday to Wednesday", month: "12th to the 11th" },
+    rule: { base, bonus, every, week: "Sunday to Saturday", month: "12th to the 11th" },
     totals: {
       revenue,
       costOfGoods,
@@ -898,6 +1115,7 @@ export function buildPayload(
     expenses,
     priorityToList,
     slowMovers,
+    atHome,
     latestSales,
     sheets,
   };

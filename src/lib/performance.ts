@@ -1,5 +1,5 @@
 import type { BooksPayload, Sale, WeekPoint } from "./books";
-import { addIsoDays, formatDay, inSpan, weekStartThursday } from "./dates";
+import { addIsoDays, formatDay, inSpan, weekStartSunday } from "./dates";
 import { moneyRound, ratioRound, sumField } from "./format";
 
 export type PeriodId = "week" | "month" | "all";
@@ -17,6 +17,8 @@ export type PeriodSnapshot = {
   title: string;
   caption: string;
   revenue: number;
+  /** Cost of the pairs that sold in the period. Profit is revenue minus this, before expenses. */
+  cost: number;
   profit: number;
   net: number;
   expenses: number;
@@ -31,7 +33,7 @@ export type PeriodSnapshot = {
   undated: number;
 };
 
-const WEEKDAYS = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"] as const;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function metrics(sales: Sale[], expenses: number) {
   const revenue = sumField(sales, "revenue");
@@ -39,6 +41,7 @@ function metrics(sales: Sale[], expenses: number) {
   const profit = moneyRound(revenue - cost);
   return {
     revenue,
+    cost,
     profit,
     net: moneyRound(profit - expenses),
     expenses,
@@ -99,7 +102,7 @@ function monthPoints(sales: Sale[], start: string, end: string): TrendPoint[] {
   const days = saleDayPoints(dated);
   if (days.length <= 8) return days;
   const points: TrendPoint[] = [];
-  let cursor = weekStartThursday(start);
+  let cursor = weekStartSunday(start);
   let guard = 0;
   while (cursor <= end && guard < 8) {
     const weekEnd = addIsoDays(cursor, 6);
@@ -169,6 +172,7 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     title: "All time",
     caption: first ? `Since ${formatDay(first)}` : "No dated sales yet",
     revenue: books.totals.revenue,
+    cost: books.totals.costOfGoods,
     profit: books.totals.grossProfit,
     net: books.totals.netProfit,
     expenses: books.totals.expenses,

@@ -45,7 +45,7 @@ export function HomeView() {
   const over = week.spend > week.budget;
   const attention = books.pairs
     .filter((pair) => isActionableAttention(pair))
-    .sort((a, b) => (b.daysListed ?? 0) - (a.daysListed ?? 0) || a.sku.localeCompare(b.sku));
+    .sort((a, b) => (b.daysListed ?? b.daysUnlisted ?? 0) - (a.daysListed ?? a.daysUnlisted ?? 0) || a.sku.localeCompare(b.sku));
 
   return (
     <Frame>
@@ -58,24 +58,28 @@ export function HomeView() {
               <PeriodSwitch period={period} onChange={setPeriod} className="mt-4 hidden w-full lg:flex" />
             </div>
             <div aria-live="polite">
-              <div className="num mt-4 text-[42px] leading-none font-semibold tracking-[-0.04em] md:text-[52px]">
+              <div className="num mt-4 text-[36px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px] md:text-[48px]">
                 {formatGbp(snapshot.revenue)}
               </div>
-              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <div className="text-[15px] text-[var(--hero-muted)]">
-                  Profit{" "}
-                  <span className={`num text-[22px] font-semibold tracking-tight ${snapshot.profit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-profit)]"}`}>
-                    {formatGbp(snapshot.profit)}
-                  </span>
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--hero-line)] pt-3">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-muted)]">Costs</div>
+                  <div className="num mt-1 text-[clamp(18px,5.4vw,26px)] leading-none font-semibold tracking-tight">{formatGbp(snapshot.cost)}</div>
                 </div>
-                {snapshot.deltaProfit != null ? (
-                  <div className={`num text-xs ${snapshot.deltaProfit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-muted)]"}`}>
-                    {signedGbp(snapshot.deltaProfit)} {snapshot.compareLabel}
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-muted)]">Profit</div>
+                  <div className={`num mt-1 text-[clamp(18px,5.4vw,26px)] leading-none font-semibold tracking-tight ${snapshot.profit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-profit)]"}`}>
+                    {formatGbp(snapshot.profit)}
                   </div>
-                ) : null}
+                  {snapshot.deltaProfit != null ? (
+                    <div className={`num mt-1 text-xs ${snapshot.deltaProfit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-muted)]"}`}>
+                      {signedGbp(snapshot.deltaProfit)} {snapshot.compareLabel}
+                    </div>
+                  ) : null}
+                </div>
               </div>
               {snapshot.expenses > 0 ? (
-                <p className="num mt-1 text-xs text-[var(--hero-faint)]">Net {formatGbp(snapshot.net)} after expenses</p>
+                <p className="num mt-2 text-xs text-[var(--hero-faint)]">Net {formatGbp(snapshot.net)} after expenses</p>
               ) : null}
               <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--hero-line)] border-y border-[var(--hero-line)]">
                 <HeroStat label="Margin" value={formatPct(snapshot.margin)} />
@@ -126,6 +130,20 @@ export function HomeView() {
           detail={`${books.totals.pendingCount} pending · ${formatGbp(books.totals.pendingCost)}`}
         />
       </section>
+
+      <Link href="/at-home" className="lift flex items-center justify-between gap-3 rounded-[22px] border border-line bg-surface px-4 py-3.5 md:px-5">
+        <span>
+          <span className="block text-sm font-semibold tracking-tight">At home</span>
+          <span className="mt-0.5 block text-xs text-muted">
+            <span className="num">{books.atHome.length}</span> {books.atHome.length === 1 ? "pair" : "pairs"} in the house
+          </span>
+        </span>
+        <span className="text-right text-xs">
+          {books.atHome.some((pair) => pair.atHomeAlert === "photos") ? <span className="block font-medium text-bad">Over 2 days — needs photos</span> : null}
+          {books.atHome.some((pair) => pair.atHomeAlert === "ship") ? <span className="block font-medium text-bad">Sold &gt; 24h — ship now</span> : null}
+          {books.atHome.every((pair) => !pair.atHomeAlert) ? <span className="text-muted">Open the house list</span> : null}
+        </span>
+      </Link>
 
       <section className="lift overflow-hidden rounded-[22px] border border-line bg-surface">
         <div className="flex items-center justify-between gap-3 px-4 py-3.5 md:px-5">
@@ -181,7 +199,7 @@ export function HomeView() {
       <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Spending · Thu–Wed</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Spending · Sun–Sat</div>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">
               {formatDay(week.start)} – {formatDayYear(week.end)}
             </h2>

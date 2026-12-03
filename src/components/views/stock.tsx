@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { STOCK_FILTERS, type Pair, type StatusClass } from "@/lib/books";
+import { STOCK_FILTERS, unlistedHoldingLabel, type Pair, type StatusClass } from "@/lib/books";
 import { formatGbp } from "@/lib/format";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
@@ -127,7 +127,7 @@ export function StockView() {
                     {pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}
                   </div>
                 </td>
-                <td className="px-3 py-3.5 text-right"><DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} /></td>
+                <td className="px-3 py-3.5 text-right"><PairAge pair={pair} /></td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.cost)}</td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedSale)}</td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedProfit)}</td>
@@ -155,13 +155,7 @@ export function StockView() {
               </span>
             </div>
             <div className="mt-2.5 flex items-center gap-2 text-xs text-muted">
-              {pair.statusClass === "pending" && pair.daysListed == null ? (
-                <span>In transit</span>
-              ) : pair.daysListed != null ? (
-                <DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} />
-              ) : (
-                <span>Not listed yet</span>
-              )}
+              <PairAge pair={pair} />
               {pair.size ? <span>· {pair.size}</span> : null}
               {pair.platform ? <span className="truncate">· {pair.platform}</span> : null}
             </div>
@@ -176,6 +170,18 @@ export function StockView() {
 
 function EmptyStock() {
   return <p className="px-4 py-10 text-sm text-muted">No pairs match this search.</p>;
+}
+
+function PairAge({ pair }: { pair: Pair }) {
+  if (pair.statusClass === "notListed") {
+    const label = unlistedHoldingLabel(pair.statusClass, pair.daysUnlisted);
+    const warn = pair.daysUnlisted != null && pair.daysUnlisted >= 7;
+    return <span className={warn ? "text-xs font-medium text-bad" : "text-muted"}>{label}</span>;
+  }
+  if (pair.statusClass === "pending" && pair.daysListed == null) {
+    return <span className="text-muted">In transit</span>;
+  }
+  return <DaysListed days={pair.daysListed} warn={pair.statusClass !== "pending"} />;
 }
 
 function Wrap({ children }: { children: React.ReactNode }) {

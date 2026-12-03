@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPayload, budgetForSales, classifyStatus, isActionableAttention, resolveDaysListed, STOCK_FILTERS } from "@/lib/books";
-import { addIsoDays, monthWindow, serialToIso, weekStartThursday } from "@/lib/dates";
+import { AT_HOME_FILTERS, atHomeFacts, buildPayload, budgetForSales, classifyStatus, daysInHandLabel, daysSinceReceived, isActionableAttention, resolveDaysListed, STOCK_FILTERS, unlistedHoldingLabel } from "@/lib/books";
+import { addIsoDays, monthWindow, serialToIso, weekStartSunday } from "@/lib/dates";
 import { demoBooks, demoTabs } from "@/lib/demo";
 import { periodSnapshot } from "@/lib/performance";
 import { friendlyGoogleError } from "@/lib/errors";
@@ -17,6 +17,7 @@ import {
   formatPriceForFolder,
   isAvailableForUpload,
   isPostedName,
+  listingIssues,
   missingAuthenticity,
   missingPhotoNames,
   moveAuthenticityToEnd,
@@ -29,12 +30,13 @@ import {
 const TODAY = "2026-11-30";
 
 describe("budget weeks and months", () => {
-  it("starts the week on Thursday and the month on the 12th", () => {
-    expect(weekStartThursday("2026-11-30")).toBe("2026-11-26");
-    expect(weekStartThursday("2026-11-26")).toBe("2026-11-26");
-    expect(weekStartThursday("2026-12-02")).toBe("2026-11-26");
-    expect(weekStartThursday("2026-12-03")).toBe("2026-12-03");
-    expect(weekStartThursday("2027-01-01")).toBe("2026-12-31");
+  it("starts the week on Sunday and the month on the 12th", () => {
+    expect(weekStartSunday("2026-11-30")).toBe("2026-11-29");
+    expect(weekStartSunday("2026-11-29")).toBe("2026-11-29");
+    expect(weekStartSunday("2026-12-05")).toBe("2026-11-29");
+    expect(weekStartSunday("2026-12-06")).toBe("2026-12-06");
+    expect(weekStartSunday("2027-01-01")).toBe("2026-12-27");
+    expect(weekStartSunday("2026-11-26")).toBe("2026-11-22");
     expect(monthWindow("2026-11-30")).toEqual({ start: "2026-11-12", end: "2026-12-11" });
     expect(monthWindow("2026-11-11")).toEqual({ start: "2026-10-12", end: "2026-11-11" });
     expect(monthWindow("2026-01-05")).toEqual({ start: "2025-12-12", end: "2026-01-11" });
@@ -78,6 +80,9 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(classifyStatus("Cancelled")).toBe("other");
     expect(classifyStatus("canceled")).toBe("other");
     expect(classifyStatus("Refunded")).toBe("other");
+    expect(classifyStatus("Awaiting dispatch")).toBe("sold");
+    expect(classifyStatus("Dispatched")).toBe("sold");
+    expect(classifyStatus("Dropped off")).toBe("sold");
   });
 
   it("counts an unrecognised status in the pending bucket", () => {
@@ -119,14 +124,15 @@ describe("estimated profit, ROI, and days listed", () => {
   it("joins purchase estimates onto unsold pairs", () => {
     const books = demoBooks(TODAY);
     expect(books.warnings).toEqual([]);
-    expect(books.thisWeek.start).toBe("2026-11-26");
-    expect(books.thisWeek.end).toBe("2026-12-02");
+    expect(books.rule.week).toBe("Sunday to Saturday");
+    expect(books.thisWeek.start).toBe("2026-11-29");
+    expect(books.thisWeek.end).toBe("2026-12-05");
     expect(books.thisWeek.sales).toBe(2);
     expect(books.thisWeek.spend).toBe(155);
     expect(books.thisWeek.budget).toBe(250);
     expect(books.thisWeek.left).toBe(95);
     expect(books.thisWeek.toward).toBe(2);
-    expect(books.thisWeek.daysLeft).toBe(3);
+    expect(books.thisWeek.daysLeft).toBe(6);
     expect(books.totals.estimatedProfit).toBe(448);
     expect(books.totals.estimatedCount).toBe(14);
     expect(books.totals.unsoldCount).toBe(15);
@@ -138,7 +144,7 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(books.priorityToList[0]?.sku).toBe("1019");
 
     const quay = books.pairs.find((pair) => pair.sku === "1017");
-    expect(quay?.daysListed).toBe(44);
+    expect(quay?.daysListed).toBe(41);
     expect(quay?.needsAttention).toBe(true);
     expect(books.slowMovers[0]?.sku).toBe("1017");
 
@@ -185,7 +191,29 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(waiting?.estimatedSale).toBeNull();
     const ready = books.pairs.find((pair) => pair.sku === "1018");
     expect(ready?.statusClass).toBe("notListed");
+    expect(ready?.purchaseDate).toBe("2026-11-15");
+    expect(ready?.receivedDate).toBe("2026-11-19");
+    expect(ready?.daysUnlisted).toBe(11);
     expect(ready?.needsAttention).toBe(true);
+    expect(ready?.attentionReason).toBe("Unlisted for 11 days");
+    const shoot = books.pairs.find((pair) => pair.sku === "1022");
+    expect(shoot?.receivedDate).toBe("");
+    expect(shoot?.daysUnlisted).toBeNull();
+    expect(shoot?.needsAttention).toBe(false);
+    expect(unlistedHoldingLabel(shoot!.statusClass, shoot!.daysUnlisted)).toBe("Ready to shoot");
+    expect(ready?.atHomeGroup).toBe("photos");
+    expect(ready?.daysInHand).toBe(11);
+    expect(ready?.atHomeAlertLabel).toBe("Over 2 days — needs photos");
+    expect(shoot?.atHome).toBe(true);
+    expect(shoot?.atHomeAlert).toBe("");
+    expect(shoot?.daysInHand).toBeNull();
+    const shipNow = books.pairs.find((pair) => pair.sku === "1027");
+    expect(shipNow?.atHomeGroup).toBe("ship");
+    expect(shipNow?.saleDate).toBe("2026-11-28");
+    expect(shipNow?.daysSinceSale).toBe(2);
+    expect(shipNow?.atHomeAlertLabel).toBe("Sold > 24h — ship now");
+    expect(books.pairs.find((pair) => pair.sku === "1001")?.atHome).toBe(false);
+    expect(books.pairs.find((pair) => pair.sku === "1024")?.atHome).toBe(false);
 
     const pendingFilter = STOCK_FILTERS.find((item) => item.id === "pending");
     const onHandFilter = STOCK_FILTERS.find((item) => item.id === "onhand");
@@ -243,8 +271,11 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(bySku["2002"]?.needsAttention).toBe(false);
     expect(bySku["2002"]?.estimatedSale).toBeNull();
     expect(bySku["2003"]?.statusClass).toBe("pending");
-    expect(bySku["2004"]?.needsAttention).toBe(true);
-    expect(bySku["2004"]?.attentionReason).toMatch(/Unlisted/);
+    expect(bySku["2004"]?.needsAttention).toBe(false);
+    expect(bySku["2004"]?.receivedDate).toBe("");
+    expect(bySku["2004"]?.daysUnlisted).toBeNull();
+    expect(bySku["2004"]?.attentionReason).not.toMatch(/Unlisted/);
+    expect(unlistedHoldingLabel("notListed", bySku["2004"]?.daysUnlisted ?? null)).toBe("Ready to shoot");
     expect(bySku["2005"]?.needsAttention).toBe(true);
     expect(bySku["2005"]?.attentionReason).toMatch(/Listed/);
     expect(tracked.priorityToList.map((pair) => pair.sku)).toEqual(["2004"]);
@@ -258,6 +289,125 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(tracked.totals.estimatedProfit).toBe(126);
     expect(tracked.totals.estimatedCount).toBe(4);
     expect(tracked.totals.unsoldCount).toBe(5);
+  });
+
+  it("counts unlisted age from delivery and keeps pending pairs out of attention", () => {
+    expect(daysSinceReceived("2026-11-20", TODAY)).toBe(10);
+    expect(daysSinceReceived("2026-11-29", TODAY)).toBe(1);
+    expect(daysSinceReceived("", TODAY)).toBeNull();
+    expect(daysSinceReceived("2026-12-01", TODAY)).toBeNull();
+    expect(unlistedHoldingLabel("notListed", null)).toBe("Ready to shoot");
+    expect(unlistedHoldingLabel("notListed", 1)).toBe("Unlisted for 1 day");
+    expect(unlistedHoldingLabel("notListed", 10)).toBe("Unlisted for 10 days");
+    expect(unlistedHoldingLabel("pending", 10)).toBe("");
+
+    const books = buildPayload(
+      {
+        "Inventory Tracker": {
+          values: [
+            ["SKU", "ITEM", "PURCHASE DATE", "DELIVERY DATE", "COST", "STATUS"],
+            ["5001", "Late Court - UK 8", "2026-10-01", "2026-11-20", 30, "Not Listed"],
+            ["5002", "Fresh Court - UK 7", "2026-10-20", "2026-11-28", 22, "Not Listed"],
+            ["5003", "No Date Court - UK 9", "2026-10-01", "", 18, "Not Listed"],
+            ["5004", "Bare Court - UK 6", "2026-10-01", "", 16, "Not Listed"],
+            ["5005", "Van Court - UK 8", "2026-10-01", "2026-10-05", 24, "Pending"],
+            ["5006", "Sheet Court - UK 8", "2026-10-01", "", 21, "Not Listed"],
+          ],
+          display: [
+            ["SKU", "ITEM", "PURCHASE DATE", "DELIVERY DATE", "COST", "STATUS"],
+            ["5001", "Late Court - UK 8", "01/10/2026", "20/11/2026", "£30.00", "Not Listed"],
+            ["5002", "Fresh Court - UK 7", "20/10/2026", "28/11/2026", "£22.00", "Not Listed"],
+            ["5003", "No Date Court - UK 9", "01/10/2026", "", "£18.00", "Not Listed"],
+            ["5004", "Bare Court - UK 6", "01/10/2026", "", "£16.00", "Not Listed"],
+            ["5005", "Van Court - UK 8", "01/10/2026", "05/10/2026", "£24.00", "Pending"],
+            ["5006", "Sheet Court - UK 8", "01/10/2026", "", "£21.00", "Not Listed"],
+          ],
+        },
+        Purchases: {
+          values: [
+            ["DATE", "PRODUCT", "TOTAL COST", "REVENUE EST (TOTAL)", "DELIVERY DATE", "SKU"],
+            ["2026-10-01", "Late Court", 30, 70, "", "5001"],
+            ["2026-10-20", "Fresh Court", 22, 50, "", "5002"],
+            ["2026-10-01", "No Date Court", 18, "", "", "5003"],
+            ["2026-10-01", "Bare Court", 16, 40, "", "5004"],
+            ["2026-10-01", "Van Court", 24, 60, "", "5005"],
+            ["2026-10-01", "Sheet Court", 21, 48, "2026-11-16", "5006"],
+          ],
+          display: [
+            ["DATE", "PRODUCT", "TOTAL COST", "REVENUE EST (TOTAL)", "DELIVERY DATE", "SKU"],
+            ["2026-10-01", "Late Court", "£30.00", "£70.00", "", "5001"],
+            ["2026-10-20", "Fresh Court", "£22.00", "£50.00", "", "5002"],
+            ["2026-10-01", "No Date Court", "£18.00", "", "", "5003"],
+            ["2026-10-01", "Bare Court", "£16.00", "£40.00", "", "5004"],
+            ["2026-10-01", "Van Court", "£24.00", "£60.00", "", "5005"],
+            ["2026-10-01", "Sheet Court", "£21.00", "£48.00", "16/11/2026", "5006"],
+          ],
+        },
+      },
+      { today: TODAY },
+    );
+    const bySku = Object.fromEntries(books.pairs.map((pair) => [pair.sku, pair]));
+    expect(bySku["5001"]?.purchaseDate).toBe("2026-10-01");
+    expect(bySku["5001"]?.receivedDate).toBe("2026-11-20");
+    expect(bySku["5001"]?.daysUnlisted).toBe(10);
+    expect(bySku["5001"]?.attentionReason).toBe("Unlisted for 10 days");
+    expect(bySku["5001"]?.needsAttention).toBe(true);
+    expect(daysSinceReceived("2026-10-01", TODAY)).not.toBe(bySku["5001"]?.daysUnlisted);
+
+    expect(bySku["5002"]?.receivedDate).toBe("2026-11-28");
+    expect(bySku["5002"]?.daysUnlisted).toBe(2);
+    expect(bySku["5002"]?.needsAttention).toBe(false);
+    expect(unlistedHoldingLabel(bySku["5002"]!.statusClass, bySku["5002"]!.daysUnlisted)).toBe("Unlisted for 2 days");
+
+    expect(bySku["5003"]?.receivedDate).toBe("");
+    expect(bySku["5003"]?.daysUnlisted).toBeNull();
+    expect(bySku["5003"]?.attentionReason).toBe("No sale estimate");
+    expect(bySku["5003"]?.attentionReason).not.toMatch(/Unlisted/);
+    expect(unlistedHoldingLabel(bySku["5003"]!.statusClass, bySku["5003"]!.daysUnlisted)).toBe("Ready to shoot");
+
+    expect(bySku["5004"]?.needsAttention).toBe(false);
+    expect(bySku["5004"]?.attentionReason).toBe("");
+    expect(unlistedHoldingLabel("notListed", null)).toBe("Ready to shoot");
+
+    expect(bySku["5005"]?.statusClass).toBe("pending");
+    expect(bySku["5005"]?.needsAttention).toBe(false);
+    expect(bySku["5005"]?.daysUnlisted).toBeNull();
+    expect(books.pairs.filter(isActionableAttention).some((pair) => pair.statusClass === "pending")).toBe(false);
+
+    expect(bySku["5006"]?.receivedDate).toBe("2026-11-16");
+    expect(bySku["5006"]?.daysUnlisted).toBe(14);
+    expect(bySku["5006"]?.attentionReason).toBe("Unlisted for 14 days");
+  });
+
+  it("puts Saturday spend in the previous week and Sunday spend in the new week", () => {
+    const books = buildPayload(
+      {
+        Purchases: {
+          values: [
+            ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
+            ["2026-11-28", "Sat Court", 10, "1"],
+            ["2026-11-29", "Sun Court", 20, "2"],
+            ["2026-12-05", "End Court", 5, "3"],
+            ["2026-12-06", "Next Court", 7, "4"],
+          ],
+          display: [
+            ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
+            ["28/11/2026", "Sat Court", "£10.00", "1"],
+            ["29/11/2026", "Sun Court", "£20.00", "2"],
+            ["05/12/2026", "End Court", "£5.00", "3"],
+            ["06/12/2026", "Next Court", "£7.00", "4"],
+          ],
+        },
+      },
+      { today: TODAY },
+    );
+    expect(books.thisWeek.start).toBe("2026-11-29");
+    expect(books.thisWeek.end).toBe("2026-12-05");
+    expect(books.thisWeek.spend).toBe(25);
+    expect(books.thisWeek.purchases).toBe(2);
+    const previous = books.weeks.find((week) => week.start === "2026-11-22");
+    expect(previous?.spend).toBe(10);
+    expect(books.weeks.some((week) => week.start === "2026-11-26")).toBe(false);
   });
 
   it("puts the buy calculator and Depop rounding on whole pounds", () => {
@@ -322,12 +472,21 @@ describe("photo folders", () => {
     expect(week.revenue).toBe(books.thisWeek.revenue);
     expect(week.profit).toBe(books.thisWeek.profit);
     expect(week.points).toHaveLength(7);
-    expect(week.points.map((point) => point.label)).toEqual(["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"]);
+    expect(week.points.map((point) => point.label)).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    expect(week.points[0]?.key).toBe("2026-11-29");
+    expect(week.points[6]?.key).toBe("2026-12-05");
+    const weekRow = books.weeks.find((item) => item.start === books.thisWeek.start);
+    expect(week.cost).toBe(weekRow?.cost);
+    expect(moneyRound(week.revenue - week.cost)).toBe(week.profit);
     expect(month.revenue).toBe(books.thisMonth.revenue);
+    expect(month.cost).toBe(books.thisMonth.cost);
     expect(month.profit).toBe(books.thisMonth.profit);
+    expect(moneyRound(month.revenue - month.cost)).toBe(month.profit);
     expect(month.sales).toBe(books.thisMonth.sales);
     expect(all.revenue).toBe(books.totals.revenue);
+    expect(all.cost).toBe(books.totals.costOfGoods);
     expect(all.profit).toBe(books.totals.grossProfit);
+    expect(moneyRound(all.revenue - all.cost)).toBe(all.profit);
     expect(all.sales).toBe(books.totals.salesCount);
     expect(all.roi).toBe(books.totals.roi);
     expect(all.margin).toBe(books.totals.grossMargin);
@@ -413,6 +572,48 @@ describe("photo folders", () => {
     expect(text).toContain("Price: £58");
   });
 
+  it("lets a photo set go through without every angle or authenticity shot", () => {
+    const ready = listingIssues({
+      hasPair: true,
+      title: "Northline Court",
+      price: 58,
+      size: "UK 8",
+      gender: "Men's",
+      condition: "Good",
+      platformCount: 1,
+      photoCount: 1,
+    });
+    expect(ready).toEqual([]);
+    expect(missingAuthenticity([])).toEqual(["Outsole", "Insole", "Size label"]);
+    const checked = validateSubmission(
+      {
+        title: "Northline Court",
+        price: "58",
+        size: "UK 8",
+        gender: "Men's",
+        condition: "Good",
+        category: "Trainers",
+        platforms: ["vinted"],
+        photoCount: 1,
+        sku: "1001",
+      },
+      { sizes: ["UK 8"] },
+    );
+    expect("value" in checked).toBe(true);
+    expect(
+      listingIssues({
+        hasPair: true,
+        title: "Northline Court",
+        price: 58,
+        size: "UK 8",
+        gender: "Men's",
+        condition: "Good",
+        platformCount: 1,
+        photoCount: 0,
+      }),
+    ).toEqual(["Add at least one photo."]);
+  });
+
   it("keeps authenticity shots at the end in a fixed order", () => {
     const ordered = moveAuthenticityToEnd([
       { id: "a", role: "sizeLabel" as const },
@@ -425,6 +626,120 @@ describe("photo folders", () => {
     expect(authenticityTrailing(ordered.map((photo) => photo.role))).toBe(true);
     expect(authenticityTrailing(["outsole", "", "insole"])).toBe(false);
     expect(missingAuthenticity(["outsole"])).toEqual(["Insole", "Size label"]);
+  });
+});
+
+describe("at home inventory", () => {
+  function sheet(headers: string[], rows: unknown[][]) {
+    return {
+      values: [headers, ...rows],
+      display: [headers, ...rows.map((row) => row.map((cell) => (cell == null ? "" : String(cell))))],
+    };
+  }
+
+  it("filters the house list and flags photos after 2 days and dispatch after 24 hours", () => {
+    const headers = ["SKU", "ITEM", "PURCHASE DATE", "DELIVERY DATE", "SALE DATE", "DISPATCH DATE", "COST", "STATUS"];
+    const books = buildPayload(
+      {
+        "Inventory Tracker": sheet(headers, [
+          ["6001", "Late Court - UK 8", "2026-09-01", "2026-11-27", "", "", 30, "Not Listed"],
+          ["6002", "Edge Court - UK 7", "2026-09-01", "2026-11-28", "", "", 22, "Not Listed"],
+          ["6003", "Fresh Court - UK 9", "2026-09-01", "2026-11-30", "", "", 18, "Not Listed"],
+          ["6004", "Undated Court - UK 6", "2026-09-01", "", "", "", 16, "Not Listed"],
+          ["6005", "Live Court - UK 8", "2026-10-01", "2026-11-20", "", "", 25, "Available"],
+          ["6006", "Shelf Court - UK 5", "2026-10-01", "", "", "", 21, "In stock"],
+          ["6007", "Yesterday Court - UK 8", "2026-10-01", "2026-11-10", "2026-11-29", "", 28, "Sold"],
+          ["6008", "Today Court - UK 9", "2026-10-01", "2026-11-20", "2026-11-30", "", 24, "Sold"],
+          ["6009", "Sent Court - UK 8", "2026-10-01", "2026-11-01", "2026-11-20", "2026-11-21", 26, "Sold"],
+          ["6010", "Van Court - UK 7", "2026-09-01", "", "", "", 19, "Pending"],
+          ["6011", "Transit Court - UK 8", "2026-09-01", "", "", "", 17, "In Transit"],
+          ["6012", "Hold Court - UK 6", "2026-09-01", "2026-11-01", "", "", 15, "Awaiting dispatch"],
+          ["6013", "Gone Court - UK 8", "2026-09-01", "2026-11-01", "2026-11-12", "", 20, "Dispatched"],
+          ["6014", "Drop Court - UK 9", "2026-09-01", "2026-11-01", "2026-11-18", "2026-11-18", 23, "Dropped off"],
+          ["6015", "Cancel Court - UK 4", "2026-09-01", "2026-11-01", "", "", 12, "Cancelled"],
+        ]),
+      },
+      { today: TODAY },
+    );
+    const bySku = Object.fromEntries(books.pairs.map((pair) => [pair.sku, pair]));
+
+    expect(bySku["6001"]?.daysInHand).toBe(3);
+    expect(bySku["6001"]?.daysInHand).not.toBe(daysSinceReceived("2026-09-01", TODAY));
+    expect(bySku["6001"]?.atHomeGroup).toBe("photos");
+    expect(bySku["6001"]?.atHomeAlert).toBe("photos");
+    expect(bySku["6001"]?.atHomeAlertLabel).toBe("Over 2 days — needs photos");
+
+    expect(bySku["6002"]?.daysInHand).toBe(2);
+    expect(bySku["6002"]?.atHome).toBe(true);
+    expect(bySku["6002"]?.atHomeAlert).toBe("");
+    expect(bySku["6003"]?.daysInHand).toBe(0);
+    expect(bySku["6003"]?.atHomeAlert).toBe("");
+    expect(daysInHandLabel(0)).toBe("Arrived today");
+
+    expect(bySku["6004"]?.purchaseDate).toBe("2026-09-01");
+    expect(bySku["6004"]?.daysInHand).toBeNull();
+    expect(bySku["6004"]?.atHomeAlert).toBe("");
+    expect(daysInHandLabel(bySku["6004"]?.daysInHand ?? null)).toBe("Delivery not recorded");
+    expect(unlistedHoldingLabel("notListed", bySku["6004"]?.daysUnlisted ?? null)).toBe("Ready to shoot");
+
+    expect(bySku["6005"]?.atHomeGroup).toBe("live");
+    expect(bySku["6005"]?.atHomeAlert).toBe("");
+    expect(bySku["6006"]?.atHomeGroup).toBe("live");
+
+    expect(bySku["6007"]?.daysSinceSale).toBe(1);
+    expect(bySku["6007"]?.atHomeGroup).toBe("ship");
+    expect(bySku["6007"]?.atHomeAlert).toBe("ship");
+    expect(bySku["6007"]?.atHomeAlertLabel).toBe("Sold > 24h — ship now");
+    expect(bySku["6008"]?.daysSinceSale).toBe(0);
+    expect(bySku["6008"]?.atHomeGroup).toBe("ship");
+    expect(bySku["6008"]?.atHomeAlert).toBe("");
+
+    expect(bySku["6009"]?.atHome).toBe(false);
+    expect(bySku["6010"]?.atHome).toBe(false);
+    expect(bySku["6011"]?.statusClass).toBe("pending");
+    expect(bySku["6011"]?.atHome).toBe(false);
+    expect(bySku["6012"]?.statusClass).toBe("sold");
+    expect(bySku["6012"]?.atHomeGroup).toBe("ship");
+    expect(bySku["6012"]?.daysSinceSale).toBeNull();
+    expect(bySku["6012"]?.atHomeAlert).toBe("");
+    expect(bySku["6013"]?.atHome).toBe(false);
+    expect(bySku["6014"]?.atHome).toBe(false);
+    expect(bySku["6015"]?.atHome).toBe(false);
+
+    const homeIds = books.atHome.map((pair) => pair.sku);
+    expect(homeIds).toEqual(expect.arrayContaining(["6001", "6002", "6003", "6004", "6005", "6006", "6007", "6008", "6012"]));
+    expect(homeIds).not.toEqual(expect.arrayContaining(["6009", "6010", "6011", "6013", "6014", "6015"]));
+    expect(books.pairs.filter(isActionableAttention).some((pair) => pair.statusClass === "pending")).toBe(false);
+
+    const photos = AT_HOME_FILTERS.find((item) => item.id === "photos");
+    const live = AT_HOME_FILTERS.find((item) => item.id === "live");
+    const ship = AT_HOME_FILTERS.find((item) => item.id === "ship");
+    expect(books.atHome.filter((pair) => photos?.match(pair)).map((pair) => pair.sku).sort()).toEqual(["6001", "6002", "6003", "6004"]);
+    expect(books.atHome.filter((pair) => live?.match(pair)).map((pair) => pair.sku).sort()).toEqual(["6005", "6006"]);
+    expect(books.atHome.filter((pair) => ship?.match(pair)).map((pair) => pair.sku).sort()).toEqual(["6007", "6008", "6012"]);
+
+    const plainSold = buildPayload(
+      {
+        "Inventory Tracker": sheet(
+          ["SKU", "ITEM", "PURCHASE DATE", "SALE DATE", "COST", "STATUS"],
+          [
+            ["6101", "Old Court - UK 8", "2026-09-01", "2026-10-01", 20, "Sold"],
+            ["6102", "Here Court - UK 7", "2026-09-01", "", 18, "Not Listed"],
+          ],
+        ),
+      },
+      { today: TODAY },
+    );
+    expect(plainSold.pairs.find((pair) => pair.sku === "6101")?.atHome).toBe(false);
+    expect(plainSold.pairs.find((pair) => pair.sku === "6102")?.atHomeGroup).toBe("photos");
+    expect(atHomeFacts(
+      { status: "Sold", statusClass: "sold", receivedDate: "2026-11-01", saleDate: "2026-11-29", dispatchDate: "", dispatchTracked: false },
+      TODAY,
+    ).atHome).toBe(false);
+    expect(atHomeFacts(
+      { status: "Sold", statusClass: "sold", receivedDate: "2026-11-01", saleDate: "2026-11-29", dispatchDate: "", dispatchTracked: true },
+      TODAY,
+    )).toMatchObject({ atHome: true, atHomeGroup: "ship", atHomeAlert: "ship" });
   });
 });
 
