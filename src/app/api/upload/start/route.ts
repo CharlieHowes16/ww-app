@@ -1,8 +1,10 @@
+import { googleHttpStatus } from "@/lib/errors";
 import { depopFromVinted } from "@/lib/pricing";
 import { startUpload } from "@/lib/google";
 import { formatPriceForFolder, validateSubmission } from "@/lib/upload";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
     });
     return Response.json({ ok: true, ...result });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Could not start the upload." }, { status: 400 });
+    const error = err instanceof Error ? err.message : "Could not start the upload.";
+    return Response.json({ error }, { status: googleHttpStatus(error, 400) });
   }
 }

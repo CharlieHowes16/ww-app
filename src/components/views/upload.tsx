@@ -28,7 +28,7 @@ type Draft = { id: string; url: string; blob: Blob; role: PhotoRole };
 const SIZES = ukSizeOptions();
 
 export function UploadView() {
-  const { data } = useBooks();
+  const { data, error: booksError } = useBooks();
   const toast = useToast();
   const pairs = useMemo(
     () =>
@@ -57,6 +57,7 @@ export function UploadView() {
   const [errors, setErrors] = useState<string[]>([]);
   const drag = useRef<number | null>(null);
   const prefilled = useRef(false);
+  const resumeRef = useRef<{ token: string; key: string; nextIndex: number } | null>(null);
 
   useEffect(() => {
     if (prefilled.current || !pairs.length) return;
@@ -118,6 +119,26 @@ export function UploadView() {
     });
   }
 
+  function uploadKey(ordered: Draft[]) {
+    return JSON.stringify({
+      sku: selected?.sku,
+      title: title.trim(),
+      price: vinted,
+      size,
+      gender,
+      condition,
+      flaws,
+      category,
+      botNote,
+      platforms,
+      photos: ordered.map((photo) => ({ id: photo.id, role: photo.role })),
+    });
+  }
+
+  async function readJson(res: Response): Promise<{ error?: string; [key: string]: unknown }> {
+    return (await res.json().catch(() => ({}))) as { error?: string };
+  }
+
   async function submit() {
     const problems = listingIssues({
       hasPair: Boolean(selected),
@@ -134,61 +155,81 @@ export function UploadView() {
 
     const ordered = moveAuthenticityToEnd(photos);
     setPhotos(ordered);
+    const key = uploadKey(ordered);
     setBusy(true);
     setDone(null);
+    setErrors([]);
     try {
-      setStatus("Opening the Drive folders");
-      setProgress(8);
-      const start = await fetch("/api/upload/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku: selected.sku,
-          title: title.trim(),
-          price: String(vinted),
-          size,
-          gender,
-          condition,
-          conditionNote: flaws,
-          category,
-          platforms: Object.entries(platforms).filter(([, on]) => on).map(([name]) => name),
-          botNote,
-          photoCount: ordered.length,
-          photoRoles: ordered.map((photo) => photo.role),
-          rowNumber: selected.rowNumber,
-          item: selected.item,
-        }),
-      });
-      const started = await start.json();
-      if (!start.ok) throw new Error(started.error || "Could not start the upload.");
-      for (let index = 0; index < ordered.length; index += 1) {
+      let token = resumeRef.current?.key === key ? resumeRef.current.token : "";
+      let nextIndex = resumeRef.current?.key === key ? resumeRef.current.nextIndex : 0;
+      let startedFolders: { label: string; name: string; url: string }[] = [];
+      if (!token) {
+        setStatus("Opening the Drive folders");
+        setProgress(8);
+        const start = await fetch("/api/upload/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sku: selected.sku,
+            title: title.trim(),
+            price: String(vinted),
+            size,
+            gender,
+            condition,
+            conditionNote: flaws,
+            category,
+            platforms: Object.entries(platforms).filter(([, on]) => on).map(([name]) => name),
+            botNote,
+            photoCount: ordered.length,
+            photoRoles: ordered.map((photo) => photo.role),
+            rowNumber: selected.rowNumber,
+            item: selected.item,
+          }),
+        });
+        const started = await readJson(start);
+        if (!start.ok) throw new Error(started.error || "Could not start the upload.");
+        token = String(started.token || "");
+        if (!token) throw new Error("Could not start the upload.");
+        startedFolders = (started.folders as { label: string; name: string; url: string }[]) || [];
+        nextIndex = 0;
+        resumeRef.current = { token, key, nextIndex: 0 };
+      } else if (nextIndex > 0 && nextIndex < ordered.length) {
+        setStatus("Sending the remaining photos");
+      }
+      for (let index = nextIndex; index < ordered.length; index += 1) {
         setStatus(`Uploading ${String(index + 1).padStart(2, "0")}.jpg`);
         setProgress(10 + Math.round(((index + 1) / ordered.length) * 75));
-        const data = await blobToBase64(ordered[index].blob);
+        const dataUrl = await blobToBase64(ordered[index].blob);
         const sent = await fetch("/api/upload/photo", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: started.token, index: index + 1, data }),
+          body: JSON.stringify({ token, index: index + 1, data: dataUrl }),
         });
-        const body = await sent.json();
+        const body = await readJson(sent);
         if (!sent.ok) throw new Error(body.error || "A photo failed.");
+        resumeRef.current = { token, key, nextIndex: index + 1 };
       }
       setStatus("Writing details");
       setProgress(92);
       const finish = await fetch("/api/upload/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: started.token }),
+        body: JSON.stringify({ token }),
       });
-      const finished = await finish.json();
+      const finished = await readJson(finish);
       if (!finish.ok) throw new Error(finished.error || "Could not finish the upload.");
+      resumeRef.current = null;
       setProgress(100);
       setStatus("");
-      setDone({ demo: Boolean(finished.demo), folders: finished.folders || started.folders || [] });
+      const folders = (finished.folders as { label: string; name: string; url: string }[]) || startedFolders;
+      setDone({ demo: Boolean(finished.demo), folders });
       toast.push(finished.demo ? "Sample send. Nothing was written to Drive." : "Photos are in Drive.");
     } catch (err) {
-      toast.push(err instanceof Error ? err.message : "Upload failed.", "bad");
+      const message = err instanceof Error ? err.message : "Upload failed.";
+      setErrors([message]);
       setStatus("");
+      setProgress(0);
+      toast.push(message, "bad");
     } finally {
       setBusy(false);
     }
@@ -202,6 +243,7 @@ export function UploadView() {
     setPrice("");
     setFlaws("");
     setErrors([]);
+    resumeRef.current = null;
   }
 
   const filtered = pairs.filter((pair) => `${pair.sku} ${pair.item}`.toLowerCase().includes(picker.trim().toLowerCase()));
@@ -303,8 +345,9 @@ export function UploadView() {
             <textarea value={botNote} onChange={(event) => setBotNote(event.target.value)} placeholder="Optional note for the listing bot" className="mt-3 min-h-20 w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-ink" />
           </details>
         </section>
+        {booksError && !data ? <p className="rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">{booksError}</p> : null}
         {errors.length ? (
-          <ul className="rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
+          <ul role="alert" className="rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
             {errors.map((error) => <li key={error}>{error}</li>)}
           </ul>
         ) : null}
@@ -316,7 +359,7 @@ export function UploadView() {
             </div>
           ) : null}
           <div className="flex gap-2">
-            <Button onClick={() => void submit()} disabled={busy} className="flex-1">{busy ? "Sending…" : "Send photos"}</Button>
+            <Button onClick={() => void submit()} disabled={busy} className="flex-1">{busy ? "Sending…" : errors.length ? "Try again" : "Send photos"}</Button>
             <Button variant="secondary" onClick={reset} disabled={busy}>Clear</Button>
           </div>
         </div>

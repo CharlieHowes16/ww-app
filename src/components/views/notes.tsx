@@ -24,13 +24,13 @@ export function NotesView() {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const booksLoaded = Boolean(books.data);
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const today = books.data?.books.today;
       try {
         const cached = localStorage.getItem(KEY);
-        if (cached && !books.data) {
+        if (cached && !booksLoaded) {
           const parsed = JSON.parse(cached) as { source: "live" | "demo"; notes: Note[] };
           if (!cancelled && parsed.source === "demo") {
             setNotes(sortNotes(parsed.notes));
@@ -57,7 +57,7 @@ export function NotesView() {
           const parsed = JSON.parse(stored) as Note[];
           setNotes(sortNotes(parsed));
         } else {
-          const seed = demoNotes(today || body.today || new Date().toISOString().slice(0, 10));
+          const seed = demoNotes(body.today || new Date().toISOString().slice(0, 10));
           setNotes(sortNotes(seed));
           localStorage.setItem(KEY, JSON.stringify(seed));
         }
@@ -71,7 +71,9 @@ export function NotesView() {
     return () => {
       cancelled = true;
     };
-  }, [books.data]);
+    // One read per visit. Refreshing the books must not read the Notes sheet again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const composed = useRef(false);
   const opened = useRef(false);

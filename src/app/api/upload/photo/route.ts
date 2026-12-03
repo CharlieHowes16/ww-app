@@ -1,7 +1,9 @@
+import { googleHttpStatus } from "@/lib/errors";
 import { addUploadPhoto } from "@/lib/google";
 import { isJpeg } from "@/lib/upload";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { token?: string; index?: number; data?: string };
@@ -15,6 +17,7 @@ export async function POST(request: Request) {
     const result = await addUploadPhoto(token, index, bytes);
     return Response.json({ ok: true, ...result });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : "Could not save that photo." }, { status: 400 });
+    const error = err instanceof Error ? err.message : "Could not save that photo.";
+    return Response.json({ error }, { status: googleHttpStatus(error, 400) });
   }
 }
