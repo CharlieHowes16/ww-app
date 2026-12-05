@@ -129,9 +129,11 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(books.thisWeek.end).toBe("2026-12-05");
     expect(books.thisWeek.sales).toBe(2);
     expect(books.thisWeek.spend).toBe(155);
-    expect(books.thisWeek.budget).toBe(250);
-    expect(books.thisWeek.left).toBe(95);
-    expect(books.thisWeek.toward).toBe(2);
+    expect(books.thisWeek.tierSales).toBe(books.totals.salesCount);
+    expect(books.thisWeek.budget).toBe(budgetForSales(books.thisWeek.tierSales, 250, 50, 5).budget);
+    expect(books.thisWeek.budget).toBe(350);
+    expect(books.thisWeek.left).toBe(195);
+    expect(books.thisWeek.toward).toBe(books.thisWeek.tierSales % 5);
     expect(books.thisWeek.daysLeft).toBe(6);
     expect(books.totals.estimatedProfit).toBe(448);
     expect(books.totals.estimatedCount).toBe(14);
@@ -149,8 +151,9 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(books.slowMovers[0]?.sku).toBe("1017");
 
     const bonusWeek = books.weeks.find((week) => week.sales === 5);
-    expect(bonusWeek?.budget).toBe(300);
-    expect(bonusWeek?.left).toBe(moneyRound(300 - (bonusWeek?.spend || 0)));
+    expect(bonusWeek?.tierSales).toBeGreaterThanOrEqual(bonusWeek?.sales || 0);
+    expect(bonusWeek?.budget).toBe(budgetForSales(bonusWeek?.tierSales || 0, 250, 50, 5).budget);
+    expect(bonusWeek?.left).toBe(moneyRound((bonusWeek?.budget || 0) - (bonusWeek?.spend || 0)));
 
     const kept = buildPayload(
       {

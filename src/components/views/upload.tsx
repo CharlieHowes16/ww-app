@@ -18,12 +18,15 @@ import {
   ukSizeOptions,
   type PhotoRole,
 } from "@/lib/upload";
+import { preparePhoto } from "@/lib/prepare-photo";
+import { sendPreparedPhoto } from "@/lib/send-photo";
 import { useBooks } from "../books-context";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
 import { Button, Field, inputClass, StatusPill } from "../ui";
 
-type Draft = { id: string; url: string; blob: Blob; role: PhotoRole };
+type PhotoState = "ready" | "uploading" | "done" | "error";
+type Draft = { id: string; url: string; blob: Blob; role: PhotoRole; state: PhotoState; error: string };
 
 const SIZES = ukSizeOptions();
 
@@ -88,13 +91,23 @@ export function UploadView() {
     setPicker("");
   }
 
+  function markPhoto(id: string, state: PhotoState, error = "") {
+    setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, state, error } : photo)));
+  }
+
   async function addFiles(files: FileList | File[]) {
     const list = Array.from(files).slice(0, MAX_PHOTOS - photos.length);
     const next: Draft[] = [];
+    const problems: string[] = [];
     for (const file of list) {
-      const blob = await compress(file);
-      next.push({ id: crypto.randomUUID(), url: URL.createObjectURL(blob), blob, role: "" });
+      try {
+        const blob = await preparePhoto(file);
+        next.push({ id: crypto.randomUUID(), url: URL.createObjectURL(blob), blob, role: "", state: "ready", error: "" });
+      } catch (err) {
+        problems.push(err instanceof Error ? err.message : `Could not read ${file.name || "that photo"}.`);
+      }
     }
+    if (problems.length) setErrors(problems);
     setPhotos((current) => [...current, ...next].slice(0, MAX_PHOTOS));
   }
 
@@ -136,7 +149,14 @@ export function UploadView() {
   }
 
   async function readJson(res: Response): Promise<{ error?: string; [key: string]: unknown }> {
-    return (await res.json().catch(() => ({}))) as { error?: string };
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as { error?: string };
+    } catch {
+      if (res.status === 413) return { error: "That photo is too large to send through the server (413). Your photos are still selected." };
+      if (res.status === 504 || res.status === 408) return { error: "The upload timed out. Your photos are still selected. Send again to continue." };
+      return { error: text.trim().slice(0, 180) || `The upload failed (${res.status}). Your photos are still selected.` };
+    }
   }
 
   async function submit() {
@@ -153,12 +173,13 @@ export function UploadView() {
     setErrors(problems);
     if (problems.length || !selected || !vinted) return;
 
-    const ordered = moveAuthenticityToEnd(photos);
+    const ordered = moveAuthenticityToEnd(photos).map((photo) => ({ ...photo, state: "ready" as const, error: "" }));
     setPhotos(ordered);
     const key = uploadKey(ordered);
     setBusy(true);
     setDone(null);
     setErrors([]);
+    let activeId = "";
     try {
       let token = resumeRef.current?.key === key ? resumeRef.current.token : "";
       let nextIndex = resumeRef.current?.key === key ? resumeRef.current.nextIndex : 0;
@@ -197,16 +218,14 @@ export function UploadView() {
         setStatus("Sending the remaining photos");
       }
       for (let index = nextIndex; index < ordered.length; index += 1) {
+        const photo = ordered[index];
+        activeId = photo.id;
+        markPhoto(photo.id, "uploading");
         setStatus(`Uploading ${String(index + 1).padStart(2, "0")}.jpg`);
-        setProgress(10 + Math.round(((index + 1) / ordered.length) * 75));
-        const dataUrl = await blobToBase64(ordered[index].blob);
-        const sent = await fetch("/api/upload/photo", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, index: index + 1, data: dataUrl }),
-        });
-        const body = await readJson(sent);
-        if (!sent.ok) throw new Error(body.error || "A photo failed.");
+        setProgress(10 + Math.round((index / ordered.length) * 80));
+        const sent = await sendPreparedPhoto({ token, index: index + 1, blob: photo.blob });
+        token = sent.token;
+        markPhoto(photo.id, "done");
         resumeRef.current = { token, key, nextIndex: index + 1 };
       }
       setStatus("Writing details");
@@ -226,10 +245,12 @@ export function UploadView() {
       toast.push(finished.demo ? "Sample send. Nothing was written to Drive." : "Photos are in Drive.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Upload failed.";
-      setErrors([message]);
+      const withKeep = /still selected/i.test(message) ? message : `${message} Your photos are still selected.`;
+      if (activeId) markPhoto(activeId, "error", withKeep);
+      setErrors([withKeep]);
       setStatus("");
       setProgress(0);
-      toast.push(message, "bad");
+      toast.push(withKeep, "bad");
     } finally {
       setBusy(false);
     }
@@ -443,7 +464,10 @@ export function UploadView() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.url} alt="" className="aspect-square w-full object-cover" />
               <div className="space-y-1 p-2">
-                <div className="num text-[11px] text-muted">{String(index + 1).padStart(2, "0")}.jpg</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="num text-[11px] text-muted">{String(index + 1).padStart(2, "0")}.jpg</div>
+                  <PhotoStateLabel photo={photo} />
+                </div>
                 <select value={photo.role} onChange={(event) => setRole(photo.id, event.target.value as PhotoRole)} className="h-8 w-full rounded-md border border-line bg-surface px-1 text-xs">
                   {PHOTO_ROLES.map((role) => <option key={role.id || "none"} value={role.id}>{role.label}</option>)}
                 </select>
@@ -459,10 +483,17 @@ export function UploadView() {
             </div>
           ))}
         </div>
-        {photos.length === 0 ? <p className="mt-6 text-center text-sm text-muted">No photos yet.</p> : null}
+        {photos.length === 0 ? <p className="mt-6 text-center text-sm text-muted">No photos yet. Each shot is compressed before it is sent, and a failed send keeps the set.</p> : null}
       </aside>
     </div>
   );
+}
+
+function PhotoStateLabel({ photo }: { photo: Draft }) {
+  if (photo.state === "uploading") return <span className="text-[11px] font-medium text-accent">Sending</span>;
+  if (photo.state === "done") return <span className="text-[11px] font-medium text-accent">Sent</span>;
+  if (photo.state === "error") return <span className="text-[11px] font-medium text-bad">Failed</span>;
+  return <span className="num text-[11px] text-muted">{Math.max(1, Math.round(photo.blob.size / 1024))} KB</span>;
 }
 
 function Toggle({ label, hint, on, onClick }: { label: string; hint?: string; on: boolean; onClick: () => void }) {
@@ -479,40 +510,3 @@ function Toggle({ label, hint, on, onClick }: { label: string; hint?: string; on
   );
 }
 
-async function compress(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const max = 1800;
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return file;
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  let quality = 0.82;
-  let blob = await toBlob(canvas, quality);
-  while (blob.size > 1_800_000 && quality > 0.5) {
-    quality -= 0.1;
-    blob = await toBlob(canvas, quality);
-  }
-  return blob;
-}
-
-function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not compress that photo."))), "image/jpeg", quality);
-  });
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result || "");
-      resolve(text.slice(text.indexOf(",") + 1));
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
