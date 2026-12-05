@@ -12,6 +12,7 @@ import { cn, ThemeToggle } from "./ui";
 
 const NAV = [
   { href: "/", label: "Home", icon: "home" as const, group: "Overview" },
+  { href: "/buy-check", label: "Buy Check", icon: "check" as const, group: "Overview" },
   { href: "/stock", label: "Stock", icon: "stock" as const, group: "Catalogue" },
   { href: "/at-home", label: "At home", icon: "home" as const, group: "Catalogue" },
   { href: "/sales", label: "Sales", icon: "sales" as const, group: "Catalogue" },
@@ -31,6 +32,7 @@ const TABS = [
 ];
 
 const MORE = [
+  { href: "/buy-check", label: "Buy Check", icon: "check" as const, detail: "ROI before you buy on Vinted" },
   { href: "/at-home", label: "At home", icon: "home" as const, detail: "Pairs in the house right now" },
   { href: "/sales", label: "Sales", icon: "sales" as const, detail: "What sold, and the profit" },
   { href: "/purchases", label: "Purchases", icon: "purchases" as const, detail: "Cost, estimate, seller" },
@@ -41,6 +43,7 @@ const MORE = [
 
 const TITLES: Record<string, string> = {
   "/": "Home",
+  "/buy-check": "Buy Check",
   "/stock": "Stock",
   "/at-home": "At home",
   "/sales": "Sales",
@@ -211,7 +214,7 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
       {more ? (
         <div className="fixed inset-0 z-50 md:hidden">
           <button type="button" className="absolute inset-0 bg-ink/30" aria-label="Close menu" onClick={() => setMore(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] border border-line bg-surface px-3 pt-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 20px)" }}>
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[24px] border border-line bg-surface px-3 pt-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 20px)" }}>
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
             <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">More</div>
             {MORE.map((item) => (
@@ -302,7 +305,7 @@ function CommandPalette({
     const q = query.trim().toLowerCase();
     const pages = NAV.map((item) => ({ id: item.href, label: item.label, hint: "Page", href: item.href, kind: "page" as const }));
     const actions = [
-      { id: "roi", label: "Buy ROI calculator", hint: "Action", href: "", kind: "roi" as const },
+      { id: "roi", label: "ROI sale targets", hint: "Action", href: "", kind: "roi" as const },
       { id: "refresh", label: "Refresh books", hint: "Action", href: "", kind: "refresh" as const },
       { id: "note", label: "New note", hint: "Action", href: "/notes?compose=1", kind: "page" as const },
     ];
