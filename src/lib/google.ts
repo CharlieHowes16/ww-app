@@ -7,6 +7,7 @@ import { demoBooks } from "./demo";
 import { friendlyGoogleError, type GoogleErrorContext } from "./errors";
 import { drivePace, KeyLock, RequestGate, TtlCache, withGoogleRetry } from "./google-quota";
 import { NOTE_HEADERS, noteToRow, parseNotes, type Note } from "./notes";
+import { PHOTO_MAX_UPLOAD_BYTES, photoTooBigMessage } from "./photo-prep";
 import { openJson, sealJson } from "./session";
 import {
   assertSafeDestination,
@@ -17,6 +18,7 @@ import {
   isJpeg,
   isPostedName,
   missingPhotoNames,
+  photoFileName,
   planDestinations,
   POSTED_FOLDER_NAME,
   uniqueName,
@@ -29,7 +31,7 @@ const SHEET_META_TTL_MS = 10 * 60_000;
 const PARENT_NAME_TTL_MS = 5 * 60_000;
 const FOLDER_INDEX_TTL_MS = 45_000;
 const FILE_ID_TTL_MS = 30 * 60_000;
-const PHOTO_MAX_BYTES = 2_500_000;
+const PHOTO_MAX_BYTES = PHOTO_MAX_UPLOAD_BYTES;
 
 const RANGES: Record<string, string> = {
   "Inventory Tracker": "'Inventory Tracker'!A1:J",
@@ -54,7 +56,6 @@ const sheetTitlesCache = new TtlCache<string[]>(SHEET_META_TTL_MS);
 const parentNames = new TtlCache<string>(PARENT_NAME_TTL_MS);
 const folderIndex = new TtlCache<DriveFile[]>(FOLDER_INDEX_TTL_MS);
 const fileIds = new Map<string, { id: string; at: number }>();
-const freshFolders = new Map<string, number>();
 const parentLocks = new KeyLock();
 const driveGate = new RequestGate(drivePace);
 
@@ -157,20 +158,6 @@ function forgetFile(folderId: string, name: string) {
   if (listed) folderIndex.set(folderId, listed.filter((file) => file.name !== name));
 }
 
-function markFreshFolder(id: string) {
-  freshFolders.set(id, Date.now());
-}
-
-function isFreshFolder(id: string): boolean {
-  const at = freshFolders.get(id);
-  if (!at) return false;
-  if (Date.now() - at > FILE_ID_TTL_MS) {
-    freshFolders.delete(id);
-    return false;
-  }
-  return true;
-}
-
 function wrapGoogle(err: unknown, context: GoogleErrorContext): Error {
   return new Error(friendlyGoogleError(err, context));
 }
@@ -251,7 +238,6 @@ export function resetGoogleCaches() {
   parentNames.invalidate();
   folderIndex.invalidate();
   fileIds.clear();
-  freshFolders.clear();
   authState = null;
   sheetsClient = null;
   driveClient = null;
@@ -363,11 +349,24 @@ export async function saveNotes(notes: Note[]): Promise<Note[]> {
   }
 }
 
+export type UploadedFile = { folderId: string; name: string; fileId: string };
+
+export type PendingFolder = {
+  id: string;
+  url: string;
+  label: string;
+  name: string;
+  platforms: string[];
+  uploadingId?: string;
+};
+
 export type PendingUpload = {
   exp: number;
   photoCount: number;
-  folders: { id: string; url: string; label: string; name: string; platforms: string[] }[];
+  folders: PendingFolder[];
   details: DetailsInput;
+  /** File ids recorded in the token so the next serverless instance does not list the folder. */
+  uploaded?: UploadedFile[];
 };
 
 function londonStamp(now = new Date()): string {
@@ -444,7 +443,6 @@ async function trashQuietly(config: AppConfig, created: CreatedFolder[]) {
         }),
       );
       forgetFile(item.parentId, item.name);
-      freshFolders.delete(item.id);
     } catch {
       /* best effort */
     }
@@ -458,8 +456,9 @@ async function putFile(
   mime: string,
   bytes: Buffer,
   assumeNew: boolean,
-) {
-  const known = cachedFileId(folderId, name);
+  knownId?: string,
+): Promise<string> {
+  const known = knownId || cachedFileId(folderId, name);
   if (known) {
     await driveCall(config, (drive) =>
       drive.files.update({
@@ -468,7 +467,8 @@ async function putFile(
         media: { mimeType: mime, body: Readable.from(bytes) },
       }),
     );
-    return;
+    rememberFile(folderId, name, known);
+    return known;
   }
   if (assumeNew) {
     const created = await driveCall(config, (drive) =>
@@ -482,7 +482,7 @@ async function putFile(
     const id = created.data.id;
     if (!id) throw new Error("Drive did not return the new file.");
     rememberFile(folderId, name, id);
-    return;
+    return id;
   }
   const listed = await listFolder(config, folderId);
   const found = listed.find((file) => file.name === name)?.id;
@@ -495,7 +495,7 @@ async function putFile(
         media: { mimeType: mime, body: Readable.from(bytes) },
       }),
     );
-    return;
+    return found;
   }
   const created = await driveCall(config, (drive) =>
     drive.files.create({
@@ -508,6 +508,7 @@ async function putFile(
   const id = created.data.id;
   if (!id) throw new Error("Drive did not return the new file.");
   rememberFile(folderId, name, id);
+  return id;
 }
 
 export async function startUpload(input: {
@@ -582,8 +583,7 @@ export async function startUpload(input: {
         if (!id) throw new Error("Drive did not return the new folder.");
         created.push({ id, parentId: plan.folderId, name: childName });
         rememberFile(plan.folderId, childName, id);
-        markFreshFolder(id);
-        await putFile(
+        const uploadingId = await putFile(
           config,
           id,
           "_uploading.txt",
@@ -599,6 +599,7 @@ export async function startUpload(input: {
           label: plan.label,
           name: childName,
           platforms: plan.platforms,
+          uploadingId,
         });
       });
     }
@@ -607,6 +608,7 @@ export async function startUpload(input: {
       photoCount: input.photoCount,
       folders,
       details: input.details,
+      uploaded: [],
     };
     const token = await sealJson(pending, config.sessionSecret);
     return { token, folders, demo: false };
@@ -632,28 +634,148 @@ async function readPending(token: string): Promise<PendingUpload> {
 
 const MAX_SAFE = 20;
 
+export function assertUploadPhoto(index: number, bytes: Uint8Array, photoCount: number): string {
+  if (!Number.isInteger(index) || index < 1 || index > photoCount) {
+    throw new Error("Photo number is out of range.");
+  }
+  if (bytes.length < 100 || bytes.length > PHOTO_MAX_BYTES) throw new Error(photoTooBigMessage());
+  if (!isJpeg(bytes)) throw new Error("That photo was not a JPEG. Add it again.");
+  return photoFileName(index);
+}
+
+async function sealPending(pending: PendingUpload): Promise<string> {
+  const config = readConfig();
+  if (!config.sessionSecret) throw new Error("Set WW_SESSION_SECRET before uploading photos.");
+  return sealJson(pending, config.sessionSecret);
+}
+
+function rememberUploaded(pending: PendingUpload, file: UploadedFile): PendingUpload {
+  const uploaded = (pending.uploaded || []).filter((item) => !(item.folderId === file.folderId && item.name === file.name));
+  uploaded.push(file);
+  return { ...pending, uploaded };
+}
+
 export async function addUploadPhoto(token: string, index: number, bytes: Uint8Array) {
-  if (token === "demo") return { name: `${String(index).padStart(2, "0")}.jpg`, demo: true };
+  if (token === "demo") {
+    const name = assertUploadPhoto(index, bytes, MAX_SAFE);
+    return { name, demo: true, token };
+  }
+  const config = readConfig();
+  const pending = await readPending(token);
+  const name = assertUploadPhoto(index, bytes, pending.photoCount);
+  try {
+    const body = Buffer.from(bytes);
+    let next = pending;
+    for (const folder of pending.folders) {
+      const known = (next.uploaded || []).find((item) => item.folderId === folder.id && item.name === name)?.fileId;
+      const fileId = await putFile(config, folder.id, name, "image/jpeg", body, !known, known);
+      next = rememberUploaded(next, { folderId: folder.id, name, fileId });
+    }
+    return { name, demo: false, token: await sealPending(next) };
+  } catch (err) {
+    throw wrapGoogle(err, "upload");
+  }
+}
+
+export type UploadSession = {
+  folderId: string;
+  label: string;
+  name: string;
+  url: string;
+  fileId: string;
+  done: boolean;
+};
+
+async function driveAccessToken(config: AppConfig): Promise<string> {
+  await authorize(config);
+  const access = await authClient(config).getAccessToken();
+  if (!access.token) throw new Error("Could not sign in to Google Drive.");
+  return access.token;
+}
+
+/** Start a Drive resumable session. The browser then PUTs the JPEG straight to this URL. */
+export async function openResumableSession(input: {
+  accessToken: string;
+  folderId: string;
+  name: string;
+  byteLength: number;
+  fetchImpl?: typeof fetch;
+}): Promise<string> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const res = await withGoogleRetry(async () => {
+    const response = await fetchImpl(
+      "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${input.accessToken}`,
+          "Content-Type": "application/json; charset=UTF-8",
+          "X-Upload-Content-Type": "image/jpeg",
+          "X-Upload-Content-Length": String(input.byteLength),
+        },
+        body: JSON.stringify({
+          name: input.name,
+          mimeType: "image/jpeg",
+          parents: [input.folderId],
+        }),
+      },
+    );
+    if (response.ok) return response;
+    const text = await response.text();
+    const error = new Error(text || `Drive responded ${response.status}`) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  });
+  const location = res.headers.get("location");
+  if (!location) throw new Error("Drive did not start an upload session.");
+  return location;
+}
+
+export async function createUploadSessions(token: string, index: number, byteLength: number) {
+  if (!Number.isFinite(byteLength) || byteLength < 100 || byteLength > PHOTO_MAX_BYTES) {
+    throw new Error(photoTooBigMessage());
+  }
+  if (token === "demo") {
+    return { demo: true as const, token, sessions: [] as UploadSession[] };
+  }
   const config = readConfig();
   const pending = await readPending(token);
   if (!Number.isInteger(index) || index < 1 || index > pending.photoCount) {
     throw new Error("Photo number is out of range.");
   }
-  if (bytes.length < 100 || bytes.length > PHOTO_MAX_BYTES) {
-    throw new Error("A photo is still too large after compressing. Remove it and try again.");
-  }
-  if (!isJpeg(bytes)) throw new Error("A photo was not a JPEG. Add it again.");
-  const name = `${String(index).padStart(2, "0")}.jpg`;
+  const name = photoFileName(index);
   try {
-    const body = Buffer.from(bytes);
+    const accessToken = await driveAccessToken(config);
+    const sessions: UploadSession[] = [];
     for (const folder of pending.folders) {
-      const assumeNew = isFreshFolder(folder.id) && !cachedFileId(folder.id, name);
-      await putFile(config, folder.id, name, "image/jpeg", body, assumeNew);
+      const existing = (pending.uploaded || []).find((item) => item.folderId === folder.id && item.name === name);
+      if (existing) {
+        sessions.push({ folderId: folder.id, label: folder.label, name, url: "", fileId: existing.fileId, done: true });
+        continue;
+      }
+      const url = await openResumableSession({ accessToken, folderId: folder.id, name, byteLength });
+      sessions.push({ folderId: folder.id, label: folder.label, name, url, fileId: "", done: false });
     }
-    return { name, demo: false };
+    return { demo: false as const, token, sessions };
   } catch (err) {
+    if (err instanceof Error && /Photo number|still over 1 MB/.test(err.message)) throw err;
     throw wrapGoogle(err, "upload");
   }
+}
+
+export async function recordUploadedFile(token: string, index: number, folderId: string, fileId: string) {
+  if (token === "demo") return { demo: true as const, token, name: photoFileName(index) };
+  const pending = await readPending(token);
+  if (!Number.isInteger(index) || index < 1 || index > pending.photoCount) {
+    throw new Error("Photo number is out of range.");
+  }
+  const folder = pending.folders.find((item) => item.id === folderId);
+  if (!folder) throw new Error("That folder is not part of this upload.");
+  const id = String(fileId || "").trim();
+  if (!id || id.length > 200) throw new Error("Drive did not return the new file.");
+  const name = photoFileName(index);
+  const next = rememberUploaded(pending, { folderId, name, fileId: id });
+  return { demo: false as const, token: await sealPending(next), name };
 }
 
 export async function finishUpload(token: string) {
@@ -665,8 +787,12 @@ export async function finishUpload(token: string) {
   try {
     const expected = expectedPhotoNames(pending.photoCount);
     for (const folder of pending.folders) {
-      const missingFromCache = expected.filter((name) => !cachedFileId(folder.id, name));
-      if (!missingFromCache.length) continue;
+      const have = new Set((pending.uploaded || []).filter((item) => item.folderId === folder.id).map((item) => item.name));
+      for (const name of expected) {
+        if (cachedFileId(folder.id, name)) have.add(name);
+      }
+      const missingFromKnown = missingPhotoNames([...have], expected);
+      if (!missingFromKnown.length) continue;
       const names = await listNames(config, folder.id);
       const missing = missingPhotoNames(names, expected);
       if (missing.length) {
@@ -689,11 +815,9 @@ export async function finishUpload(token: string) {
     const json = JSON.stringify(details, null, 2);
     const text = formatDetailsText(details);
     for (const folder of pending.folders) {
-      const jsonNew = isFreshFolder(folder.id) && !cachedFileId(folder.id, "details.json");
-      const textNew = isFreshFolder(folder.id) && !cachedFileId(folder.id, "details.txt");
-      await putFile(config, folder.id, "details.json", "application/json", Buffer.from(json), jsonNew);
-      await putFile(config, folder.id, "details.txt", "text/plain", Buffer.from(text), textNew);
-      await removeNamed(config, folder.id, "_uploading.txt");
+      await putFile(config, folder.id, "details.json", "application/json", Buffer.from(json), true);
+      await putFile(config, folder.id, "details.txt", "text/plain", Buffer.from(text), true);
+      await removeNamed(config, folder.id, "_uploading.txt", folder.uploadingId);
     }
     return { demo: false, uploadedAt, folders: pending.folders };
   } catch (err) {
@@ -702,8 +826,8 @@ export async function finishUpload(token: string) {
   }
 }
 
-async function removeNamed(config: AppConfig, folderId: string, name: string) {
-  const known = cachedFileId(folderId, name);
+async function removeNamed(config: AppConfig, folderId: string, name: string, knownId?: string) {
+  const known = knownId || cachedFileId(folderId, name);
   const ids = known ? [known] : (await listFolder(config, folderId)).filter((file) => file.name === name).map((file) => file.id);
   for (const id of ids) {
     await driveCall(config, (drive) =>

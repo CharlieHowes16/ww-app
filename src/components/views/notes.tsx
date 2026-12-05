@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { demoNotes } from "@/lib/demo";
-import { NOTE_CATEGORIES, sortNotes, type Note, type NoteCategory } from "@/lib/notes";
+import { NOTE_CATEGORIES, NOTES_STORAGE_KEY, sortNotes, type Note, type NoteCategory } from "@/lib/notes";
 import { useBooks } from "../books-context";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
 import { Bone, Button, cn, inputClass, PageIntro } from "../ui";
 
-const KEY = "ww-notes-v1";
+const KEY = NOTES_STORAGE_KEY;
 
 export function NotesView() {
   const books = useBooks();

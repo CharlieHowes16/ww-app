@@ -1,4 +1,4 @@
-import type { BooksPayload, Sale, WeekPoint } from "./books";
+import { isNonStockExpense, type BooksPayload, type Expense, type Pair, type Sale, type WeekPoint } from "./books";
 import { addIsoDays, formatDay, inSpan, weekStartSunday } from "./dates";
 import { moneyRound, ratioRound, sumField } from "./format";
 
@@ -31,7 +31,38 @@ export type PeriodSnapshot = {
   points: TrendPoint[];
   /** Sales that count in the headline but have no date, so they cannot sit on the chart. */
   undated: number;
+  /**
+   * Revenue, minus the purchase cost of pairs that sold, minus non-stock expenses.
+   * Money still sitting in unsold shoes is not deducted.
+   */
+  tradingProfit: number;
+  nonStockExpenses: number;
+  /** Cost of unsold pairs excluded from tradingProfit. All-time is every unsold pair; a week or month is pairs bought in that period. */
+  tiedUp: number;
 };
+
+/** True profit after operating expenses. Unsold-stock spend is not an argument. */
+export function estimatedProfitAfterExpenses(revenue: number, soldCost: number, nonStockExpenses: number): number {
+  return moneyRound(revenue - soldCost - nonStockExpenses);
+}
+
+function nonStockTotal(rows: Expense[], start?: string, end?: string): number {
+  const matched = rows.filter((row) => {
+    if (!isNonStockExpense(row)) return false;
+    if (!start || !end) return true;
+    return Boolean(row.date) && inSpan(row.date, start, end);
+  });
+  return sumField(matched, "cost");
+}
+
+function tiedUpCost(pairs: Pair[], start?: string, end?: string): number {
+  const matched = pairs.filter((pair) => {
+    if (pair.statusClass === "sold" || pair.statusClass === "other") return false;
+    if (!start || !end) return true;
+    return Boolean(pair.purchaseDate) && inSpan(pair.purchaseDate, start, end);
+  });
+  return sumField(matched, "cost");
+}
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -142,6 +173,13 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
       compareLabel: "vs last week",
       points,
       undated: current.filter((sale) => !sale.date).length,
+      nonStockExpenses: nonStockTotal(books.expenses, start, end),
+      tiedUp: tiedUpCost(books.pairs, start, end),
+      tradingProfit: estimatedProfitAfterExpenses(
+        currentMetrics.revenue,
+        currentMetrics.cost,
+        nonStockTotal(books.expenses, start, end),
+      ),
     };
   }
 
@@ -162,6 +200,13 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
       compareLabel: "vs last month",
       points: monthPoints(current, start, end),
       undated: current.filter((sale) => !sale.date).length,
+      nonStockExpenses: nonStockTotal(books.expenses, start, end),
+      tiedUp: tiedUpCost(books.pairs, start, end),
+      tradingProfit: estimatedProfitAfterExpenses(
+        currentMetrics.revenue,
+        currentMetrics.cost,
+        nonStockTotal(books.expenses, start, end),
+      ),
     };
   }
 
@@ -184,5 +229,8 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     compareLabel: "",
     points: books.totals.salesCount <= 8 ? saleDayPoints(books.sales) : allTimePoints(books.weeks),
     undated: books.sales.filter((sale) => !sale.date).length && headline.sales ? books.sales.filter((sale) => !sale.date).length : 0,
+    nonStockExpenses: books.totals.nonStockExpenses,
+    tiedUp: tiedUpCost(books.pairs),
+    tradingProfit: estimatedProfitAfterExpenses(books.totals.revenue, books.totals.costOfGoods, books.totals.nonStockExpenses),
   };
 }
