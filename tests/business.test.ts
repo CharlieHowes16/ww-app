@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPayload, budgetForSales, isNonStockExpense, type TabGrid } from "@/lib/books";
+import { buildPayload, budgetForSales, isNonStockExpense, isStartupCost, type TabGrid } from "@/lib/books";
 import { estimatedProfitAfterExpenses, periodSnapshot } from "@/lib/performance";
 import { priceAction } from "@/lib/price-drop";
 
@@ -99,6 +99,65 @@ describe("estimated profit", () => {
     expect(week.nonStockExpenses).toBe(12);
     expect(week.tradingProfit).toBe(48);
     expect(week.tiedUp).toBe(40);
+    expect(week.startupExcluded).toBe(0);
+    expect(all.startupExcluded).toBe(0);
+  });
+
+  it("leaves the startup cost out of estimated profit and still deducts every other expense", () => {
+    expect(isStartupCost({ expense: "Startup cost", category: "Other" })).toBe(true);
+    expect(isStartupCost({ expense: "startup costs", category: "Other" })).toBe(true);
+    expect(isStartupCost({ expense: "Laptop", category: "Startup" })).toBe(true);
+    expect(isStartupCost({ expense: "Laptop", category: "Start-up costs" })).toBe(true);
+    expect(isStartupCost({ expense: "Shoe cleaner and shoe tree", category: "Other" })).toBe(false);
+    expect(isStartupCost({ expense: "Vinted monitor", category: "Subscriptions/apps" })).toBe(false);
+    expect(isStartupCost({ expense: "Nike P-6000", category: "Stock" })).toBe(false);
+
+    const books = buildPayload(
+      {
+        "Item Profits": grid(
+          ["DATE", "ITEM SOLD", "PLATFORM", "REVENUE", "COST PRICE", "SKU"],
+          [
+            ["2026-11-30", "Sold pair", "Vinted", 100, 40, "1"],
+            ["2026-10-01", "Older sale", "Vinted", 80, 30, "2"],
+          ],
+        ),
+        Expenses: grid(
+          ["DATE", "EXPENSE", "CATEGORY", "COST"],
+          [
+            ["2026-11-30", "Mailers", "Postage", 12],
+            ["2026-10-02", "Vinted monitor", "Subscriptions/apps", 18],
+            ["2026-09-01", "Startup cost", "Other", 350],
+            ["2026-11-30", "Domain", "Startup", 20],
+            ["2026-11-30", "Nike P-6000", "Stock", 80],
+          ],
+        ),
+        "Inventory Tracker": grid(
+          ["SKU", "ITEM", "PURCHASE DATE", "COST", "STATUS"],
+          [
+            ["1", "Sold pair", "2026-11-01", 40, "Sold"],
+            ["3", "Still here", "2026-11-30", 25, "Available"],
+          ],
+        ),
+        Purchases: grid(
+          ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
+          [["2026-11-30", "Still here", 25, "3"]],
+        ),
+      },
+      { today: TODAY },
+    );
+
+    expect(books.totals.expenses).toBe(480);
+    expect(books.totals.nonStockExpenses).toBe(400);
+
+    const all = periodSnapshot(books, "all");
+    expect(all.startupExcluded).toBe(370);
+    expect(all.nonStockExpenses).toBe(30);
+    expect(all.tradingProfit).toBe(80);
+
+    const week = periodSnapshot(books, "week");
+    expect(week.startupExcluded).toBe(20);
+    expect(week.nonStockExpenses).toBe(12);
+    expect(week.tradingProfit).toBe(48);
   });
 });
 

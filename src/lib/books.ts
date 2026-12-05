@@ -496,6 +496,19 @@ export function isNonStockExpense(row: { category?: string | null; expense?: str
   return !STOCK_EXPENSE_CATEGORY.test(category);
 }
 
+const STARTUP_DESCRIPTION = /^start[\s-]?ups?\s+costs?$/i;
+const STARTUP_CATEGORY = /^start[\s-]?ups?\b/i;
+
+/**
+ * One-off setup on the Expenses tab. Description "Startup cost", or a category such as Startup.
+ * Estimated profit leaves these out. Every other non-stock expense is still deducted.
+ */
+export function isStartupCost(row: { category?: string | null; expense?: string | null }): boolean {
+  const category = String(row.category || "").trim();
+  const name = String(row.expense || "").trim();
+  return STARTUP_DESCRIPTION.test(name) || STARTUP_CATEGORY.test(category);
+}
+
 /**
  * Weekly purchase budget.
  * Pass all-time cumulative sales, not the sales made inside one week:
