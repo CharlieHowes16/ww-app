@@ -140,6 +140,15 @@ describe("Google rate-limit retry", () => {
     expect(denied).toMatch(/refused access/i);
     expect(googleHttpStatus(denied, 502)).toBe(502);
   });
+
+  it("does not describe a payload limit or a timeout as rate limiting", () => {
+    const payload = friendlyGoogleError(googleError("Request Entity Too Large FUNCTION_PAYLOAD_TOO_LARGE", 413), "upload");
+    expect(payload).toMatch(/too large/);
+    expect(payload).not.toMatch(/rate limiting/);
+    const timeout = friendlyGoogleError(googleError("Task timed out after 60 seconds", 504), "upload");
+    expect(timeout).toMatch(/timed out/);
+    expect(timeout).not.toMatch(/rate limiting/);
+  });
 });
 
 describe("Google read cache and Drive pacing", () => {

@@ -82,6 +82,7 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
             <Row label="Listed" value={formatDayYear(pair.listingDate) || "—"} />
             <Row label="Sale date" value={formatDayYear(pair.saleDate) || "—"} />
             <Row label="Listed price" value={formatGbp(pair.listedPrice)} />
+            {pair.priceDrop.stage !== "none" ? <Row label={pair.priceDrop.stage === "dead" ? "Dead stock" : "Price drop"} value={pair.priceDrop.label.replace(/^Listed \d+ days — /, "")} /> : null}
             <Row label="Grade" value={pair.grade || "—"} />
             <Row label="Seller" value={pair.seller || "—"} />
             <Row label="Bought on" value={pair.boughtOn || "—"} />

@@ -125,6 +125,7 @@ export function StockView() {
                   <div className="flex flex-wrap gap-1">
                     <StatusPill statusClass={pair.statusClass as StatusClass} status={pair.status} />
                     {pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}
+                    {pair.priceDrop.stage !== "none" ? <span className="mt-1 block max-w-[220px] text-[11px] leading-4 text-bad">{pair.priceDrop.label}</span> : null}
                   </div>
                 </td>
                 <td className="px-3 py-3.5 text-right"><PairAge pair={pair} /></td>
@@ -143,7 +144,7 @@ export function StockView() {
           <button key={pair.sku} type="button" onClick={() => setOpen(pair)} className="rounded-[20px] border border-line bg-surface p-4 text-left">
             <div className="flex items-center justify-between gap-2">
               <span className="num text-xs text-muted">{pair.sku}</span>
-              <span className="flex gap-1"><StatusPill statusClass={pair.statusClass} status={pair.status} />{pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}</span>
+              <span className="flex flex-wrap justify-end gap-1"><StatusPill statusClass={pair.statusClass} status={pair.status} />{pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}</span>
             </div>
             <div className="mt-1.5 font-medium leading-snug">{pair.item}</div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
@@ -159,6 +160,7 @@ export function StockView() {
               {pair.size ? <span>· {pair.size}</span> : null}
               {pair.platform ? <span className="truncate">· {pair.platform}</span> : null}
             </div>
+            {pair.priceDrop.stage !== "none" ? <p className="mt-2 text-xs leading-5 text-bad">{pair.priceDrop.label}</p> : null}
           </button>
         ))}
         {rows.length === 0 ? <EmptyStock /> : null}

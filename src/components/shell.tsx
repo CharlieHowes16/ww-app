@@ -27,13 +27,13 @@ const NAV = [
 const TABS = [
   { href: "/", label: "Home", icon: "home" as const },
   { href: "/stock", label: "Stock", icon: "stock" as const },
-  { href: "/notes", label: "Notes", icon: "notes" as const },
+  { href: "/at-home", label: "At home", icon: "home" as const },
   { href: "/upload", label: "Upload", icon: "upload" as const },
 ];
 
 const MORE = [
   { href: "/buy-check", label: "Buy Check", icon: "check" as const, detail: "ROI before you buy on Vinted" },
-  { href: "/at-home", label: "At home", icon: "home" as const, detail: "Pairs in the house right now" },
+  { href: "/notes", label: "Notes", icon: "notes" as const, detail: "The full list behind the Home to-do" },
   { href: "/sales", label: "Sales", icon: "sales" as const, detail: "What sold, and the profit" },
   { href: "/purchases", label: "Purchases", icon: "purchases" as const, detail: "Cost, estimate, seller" },
   { href: "/budget", label: "Budget", icon: "budget" as const, detail: "Sunday to Saturday" },

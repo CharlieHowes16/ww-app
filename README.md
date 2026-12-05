@@ -40,10 +40,10 @@ npm run build
 
 ## What you get
 
-- **Home.** Revenue, costs, and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Costs are the cost of the pairs that sold in that period, so profit is revenue minus costs before expenses. Estimated profit, stock, and needs-attention follow. The Sunday–Saturday stock budget (£250, plus £50 for every 5 sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
+- **Home.** Revenue and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Profit there is revenue minus the cost of the pairs that sold, before expenses. Under it, estimated profit takes off every non-stock expense and leaves unsold shoes out. The to-do list is on Home. Stock and needs-attention follow, including price-drop and 30-day dead-stock flags. The Sunday–Saturday stock budget (£250, plus £50 for every 5 all-time sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
 - **Stock.** Filter, search, and sort, including highest estimated ROI, highest estimated profit, and longest listed. Click a pair for the full detail drawer.
 - **At home.** Pairs physically in the house: not listed, live, and sold but not yet dispatched. Pending buys and completed sales stay out. Time in hand starts at delivery or collection. A not-listed pair that has been home for more than 2 days is marked “Over 2 days — needs photos”. A sold pair still here after the sale date is marked “Sold > 24h — ship now”.
-- **Notes.** Write, pin, categorise, tick off, and delete. Live mode stores them on a `Notes` tab in WW Bookkeeping. The tab is created the first time you open Notes. Demo mode keeps them in the browser.
+- **To-do.** On Home, open items can be added, ticked off, edited, and deleted. Done items sit underneath. The same notes are on the Notes page, with categories and pins. Live mode stores them on a `Notes` tab in WW Bookkeeping. Demo mode keeps them in the browser.
 - **Upload.** Pick an on-hand pair, type the Vinted price, and the Depop price appears at 10% below, rounded to the nearest pound. Vinted and Depop start on. eBay starts off. The shot guide (outsole, insole, size label) is optional. A send goes through with whatever photos are ready, as long as there is at least one. Authenticity shots can be dragged or stepped to the end of the set.
 - **Sales, Purchases, Budget, Expenses, Books.** The rest of the sheet, searchable, with the same drawer on sales and purchases.
 
@@ -88,7 +88,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 On Vercel, paste the private key as one line with `\n` where the line breaks were, or paste the multi-line key inside quotes. The app turns `\n` into real line breaks.
 
-Optional, if you ever change the budget rule: `WW_WEEKLY_BASE_GBP` (250), `WW_BONUS_PER_FIVE_GBP` (50), `WW_BONUS_EVERY_N` (5).
+Optional, if you ever change the budget rule: `WW_WEEKLY_BASE_GBP` (250), `WW_BONUS_PER_FIVE_GBP` (50), `WW_BONUS_EVERY_N` (5). The weekly budget is `base + bonus × floor(all-time sales / every)`, so the defaults are £300 from 5 sales and £350 from 10. It does not use only the sales inside the current week.
 
 4. Deploy. Open the Vercel URL, sign in with the password, and press **Refresh** in the top bar. Home should show your figures, and the badge should say **Live**.
 
@@ -127,7 +127,7 @@ That rewrites the favicon, the 192 and 512 icons, the maskable icon, and the App
 
 ## What the listing bots still receive
 
-Send creates one folder per destination. eBay and Depop share a folder. Vinted has its own. The folder name is still `SKU-title-price-condition`. Photos are still `01.jpg`, `02.jpg`, and so on. Each folder gets `details.json` and `details.txt`, then `_uploading.txt` is removed.
+Each photo is resized in the browser to a JPEG about 2000px on the long edge and under 1 MB, including HEIC from an iPhone. The bytes go straight to Drive on a resumable session when the browser can reach Google, and otherwise one compressed photo is posted at a time. Send still creates one folder per destination. eBay and Depop share a folder. Vinted has its own. The folder name is still `SKU-title-price-condition`. Photos are still `01.jpg`, `02.jpg`, and so on. Each folder gets `details.json` and `details.txt`, then `_uploading.txt` is removed. A failed send leaves the selected photos in place and shows the error it actually got.
 
 `details.json` keeps the original fields. `gender` is still last. `depopPriceGbp` is the Depop price (10% under the typed Vinted price, nearest pound). A repeat folder name still becomes ` (2)`. The Posted folder is never written to.
 

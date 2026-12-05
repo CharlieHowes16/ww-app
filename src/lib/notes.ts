@@ -1,3 +1,5 @@
+export const NOTES_STORAGE_KEY = "ww-notes-v1";
+
 export const NOTE_CATEGORIES = ["App improvements", "Sourcing", "Operations", "General"] as const;
 export type NoteCategory = (typeof NOTE_CATEGORIES)[number];
 

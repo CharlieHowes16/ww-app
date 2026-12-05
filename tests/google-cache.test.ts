@@ -248,7 +248,7 @@ describe("Drive uploads", () => {
     filesCreate.mockImplementation(async ({ requestBody }: { requestBody: { name: string } }) => ({
       data: { id: `id-${requestBody.name}`, webViewLink: "https://drive.example/next" },
     }));
-    await expect(startUpload({ ...base, platforms: ["Vinted"], photoCount: 1 })).rejects.toThrow(/reach Google/);
+    await expect(startUpload({ ...base, platforms: ["Vinted"], photoCount: 1 })).rejects.toThrow(/backend error/);
     expect(filesUpdate).toHaveBeenCalled();
 
     filesCreate.mockClear();
