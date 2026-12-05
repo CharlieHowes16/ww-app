@@ -130,6 +130,9 @@ export function HomeView() {
         </div>
         <p className="mt-3 text-sm leading-6 text-soft">Revenue, minus what the sold pairs cost, minus every other expense.</p>
         <p className="num mt-1 text-xs text-muted">{formatGbp(snapshot.tiedUp)} tied up in unsold stock, not counted</p>
+        {snapshot.startupExcluded > 0 ? (
+          <p className="mt-1 text-xs text-muted">{startupNote(snapshot.startupExcluded)}</p>
+        ) : null}
       </section>
 
       <TodoList />
@@ -323,6 +326,11 @@ export function HomeView() {
 function signedGbp(value: number): string {
   if (value > 0) return `+${formatGbp(value)}`;
   return formatGbp(value);
+}
+
+function startupNote(amount: number): string {
+  const whole = Math.abs(amount - Math.round(amount)) < 0.001;
+  return `Excludes ${formatGbp(amount, !whole)} startup cost`;
 }
 
 function PeriodSwitch({ period, onChange, className }: { period: PeriodId; onChange: (id: PeriodId) => void; className?: string }) {

@@ -1,4 +1,4 @@
-import { isNonStockExpense, type BooksPayload, type Expense, type Pair, type Sale, type WeekPoint } from "./books";
+import { isNonStockExpense, isStartupCost, type BooksPayload, type Expense, type Pair, type Sale, type WeekPoint } from "./books";
 import { addIsoDays, formatDay, inSpan, weekStartSunday } from "./dates";
 import { moneyRound, ratioRound, sumField } from "./format";
 
@@ -33,10 +33,13 @@ export type PeriodSnapshot = {
   undated: number;
   /**
    * Revenue, minus the purchase cost of pairs that sold, minus non-stock expenses.
-   * Money still sitting in unsold shoes is not deducted.
+   * Money still sitting in unsold shoes is not deducted. The startup cost is not deducted.
    */
   tradingProfit: number;
+  /** Non-stock expenses deducted from tradingProfit. The startup cost is not included. */
   nonStockExpenses: number;
+  /** Startup-cost rows left out of tradingProfit for this period. Zero when the sheet has none in range. */
+  startupExcluded: number;
   /** Cost of unsold pairs excluded from tradingProfit. All-time is every unsold pair; a week or month is pairs bought in that period. */
   tiedUp: number;
 };
@@ -46,13 +49,18 @@ export function estimatedProfitAfterExpenses(revenue: number, soldCost: number, 
   return moneyRound(revenue - soldCost - nonStockExpenses);
 }
 
-function nonStockTotal(rows: Expense[], start?: string, end?: string): number {
+function operatingExpenses(rows: Expense[], start?: string, end?: string): { deducted: number; startupExcluded: number } {
   const matched = rows.filter((row) => {
     if (!isNonStockExpense(row)) return false;
     if (!start || !end) return true;
     return Boolean(row.date) && inSpan(row.date, start, end);
   });
-  return sumField(matched, "cost");
+  const startup = matched.filter((row) => isStartupCost(row));
+  const running = matched.filter((row) => !isStartupCost(row));
+  return {
+    deducted: sumField(running, "cost"),
+    startupExcluded: sumField(startup, "cost"),
+  };
 }
 
 function tiedUpCost(pairs: Pair[], start?: string, end?: string): number {
@@ -155,6 +163,7 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     const previous = books.sales.filter((sale) => inSpan(sale.date, addIsoDays(start, -7), addIsoDays(end, -7)));
     const currentMetrics = metrics(current, books.thisWeek.expenses);
     const previousMetrics = metrics(previous, 0);
+    const operating = operatingExpenses(books.expenses, start, end);
     const points = WEEKDAYS.map((label, index) => {
       const day = addIsoDays(start, index);
       return bucket(
@@ -173,13 +182,10 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
       compareLabel: "vs last week",
       points,
       undated: current.filter((sale) => !sale.date).length,
-      nonStockExpenses: nonStockTotal(books.expenses, start, end),
+      nonStockExpenses: operating.deducted,
+      startupExcluded: operating.startupExcluded,
       tiedUp: tiedUpCost(books.pairs, start, end),
-      tradingProfit: estimatedProfitAfterExpenses(
-        currentMetrics.revenue,
-        currentMetrics.cost,
-        nonStockTotal(books.expenses, start, end),
-      ),
+      tradingProfit: estimatedProfitAfterExpenses(currentMetrics.revenue, currentMetrics.cost, operating.deducted),
     };
   }
 
@@ -190,6 +196,7 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     const index = books.months.findIndex((month) => month.start === start);
     const prev = index > 0 ? books.months[index - 1] : null;
     const currentMetrics = metrics(current, books.thisMonth.expenses);
+    const operating = operatingExpenses(books.expenses, start, end);
     return {
       id,
       title: "This month",
@@ -200,18 +207,16 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
       compareLabel: "vs last month",
       points: monthPoints(current, start, end),
       undated: current.filter((sale) => !sale.date).length,
-      nonStockExpenses: nonStockTotal(books.expenses, start, end),
+      nonStockExpenses: operating.deducted,
+      startupExcluded: operating.startupExcluded,
       tiedUp: tiedUpCost(books.pairs, start, end),
-      tradingProfit: estimatedProfitAfterExpenses(
-        currentMetrics.revenue,
-        currentMetrics.cost,
-        nonStockTotal(books.expenses, start, end),
-      ),
+      tradingProfit: estimatedProfitAfterExpenses(currentMetrics.revenue, currentMetrics.cost, operating.deducted),
     };
   }
 
   const first = books.sales.map((sale) => sale.date).filter(Boolean).sort()[0];
   const headline = metrics(books.sales, books.totals.expenses);
+  const operating = operatingExpenses(books.expenses);
   return {
     id,
     title: "All time",
@@ -229,8 +234,9 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     compareLabel: "",
     points: books.totals.salesCount <= 8 ? saleDayPoints(books.sales) : allTimePoints(books.weeks),
     undated: books.sales.filter((sale) => !sale.date).length && headline.sales ? books.sales.filter((sale) => !sale.date).length : 0,
-    nonStockExpenses: books.totals.nonStockExpenses,
+    nonStockExpenses: operating.deducted,
+    startupExcluded: operating.startupExcluded,
     tiedUp: tiedUpCost(books.pairs),
-    tradingProfit: estimatedProfitAfterExpenses(books.totals.revenue, books.totals.costOfGoods, books.totals.nonStockExpenses),
+    tradingProfit: estimatedProfitAfterExpenses(books.totals.revenue, books.totals.costOfGoods, operating.deducted),
   };
 }
