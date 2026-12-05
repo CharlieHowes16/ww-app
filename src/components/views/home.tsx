@@ -13,6 +13,7 @@ import { RoiChart, TrendChart } from "../charts";
 import { PairDrawer } from "../drawer";
 import { Icon } from "../icons";
 import { RoiCalculator } from "../roi";
+import { TodoList } from "../todo-list";
 import { Bone, cn, roiTone, StatusPill } from "../ui";
 
 const PERIODS: { id: PeriodId; label: string }[] = [
@@ -77,26 +78,17 @@ export function HomeView() {
               <div className="num mt-4 text-[36px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px] md:text-[48px]">
                 {formatGbp(snapshot.revenue)}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--hero-line)] pt-3">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-muted)]">Costs</div>
-                  <div className="num mt-1 text-[clamp(18px,5.4vw,26px)] leading-none font-semibold tracking-tight">{formatGbp(snapshot.cost)}</div>
+              <div className="mt-4 border-t border-[var(--hero-line)] pt-3">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-muted)]">Profit</div>
+                <div className={`num mt-1 text-[clamp(22px,6vw,32px)] leading-none font-semibold tracking-tight ${snapshot.profit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-profit)]"}`}>
+                  {formatGbp(snapshot.profit)}
                 </div>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-muted)]">Profit</div>
-                  <div className={`num mt-1 text-[clamp(18px,5.4vw,26px)] leading-none font-semibold tracking-tight ${snapshot.profit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-profit)]"}`}>
-                    {formatGbp(snapshot.profit)}
+                {snapshot.deltaProfit != null ? (
+                  <div className={`num mt-1 text-xs ${snapshot.deltaProfit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-muted)]"}`}>
+                    {signedGbp(snapshot.deltaProfit)} {snapshot.compareLabel}
                   </div>
-                  {snapshot.deltaProfit != null ? (
-                    <div className={`num mt-1 text-xs ${snapshot.deltaProfit < 0 ? "text-[var(--hero-bad)]" : "text-[var(--hero-muted)]"}`}>
-                      {signedGbp(snapshot.deltaProfit)} {snapshot.compareLabel}
-                    </div>
-                  ) : null}
-                </div>
+                ) : null}
               </div>
-              {snapshot.expenses > 0 ? (
-                <p className="num mt-2 text-xs text-[var(--hero-faint)]">Net {formatGbp(snapshot.net)} after expenses</p>
-              ) : null}
               <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--hero-line)] border-y border-[var(--hero-line)]">
                 <HeroStat label="Margin" value={formatPct(snapshot.margin)} />
                 <HeroStat label="ROI" value={formatPct(snapshot.roi)} />
@@ -122,11 +114,31 @@ export function HomeView() {
         </div>
       </section>
 
+      <section className="rounded-[22px] border border-line bg-surface px-4 py-4 md:px-5 md:py-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Estimated profit</h2>
+            <div className={`num mt-2 text-[32px] leading-none font-semibold tracking-tight ${snapshot.tradingProfit < 0 ? "text-bad" : "text-ink"}`}>
+              {formatGbp(snapshot.tradingProfit)}
+            </div>
+          </div>
+          <p className="max-w-[180px] text-right text-xs leading-5 text-muted">
+            {snapshot.nonStockExpenses > 0
+              ? `${formatGbp(snapshot.nonStockExpenses)} of expenses taken off`
+              : "No expenses in this period"}
+          </p>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-soft">Revenue, minus what the sold pairs cost, minus every other expense.</p>
+        <p className="num mt-1 text-xs text-muted">{formatGbp(snapshot.tiedUp)} tied up in unsold stock, not counted</p>
+      </section>
+
+      <TodoList />
+
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric
-          label="Est. profit"
+          label="Unsold profit"
           value={formatGbp(books.totals.estimatedProfit)}
-          detail={`In ${books.totals.estimatedCount} unsold pairs`}
+          detail={`If ${books.totals.estimatedCount} unsold pairs sell at the estimate`}
           tone={books.totals.estimatedProfit < 0 ? "text-bad" : "text-accent"}
         />
         <Metric
@@ -146,6 +158,11 @@ export function HomeView() {
           detail={`${books.totals.pendingCount} pending · ${formatGbp(books.totals.pendingCost)}`}
         />
       </section>
+      {books.totals.avgDaysToSell != null ? (
+        <p className="px-1 text-sm text-muted">
+          Sold pairs take <span className="num font-medium text-ink">{books.totals.avgDaysToSell}</span> days on average, from listing to sale.
+        </p>
+      ) : null}
 
       <Link href="/at-home" className="lift flex items-center justify-between gap-3 rounded-[22px] border border-line bg-surface px-4 py-3.5 md:px-5">
         <span>
@@ -242,13 +259,13 @@ export function HomeView() {
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2" role="meter" aria-valuemin={0} aria-valuemax={week.budget} aria-valuenow={week.spend} aria-label="Weekly spend">
               <div className={`h-full rounded-full ${over ? "bg-bad" : "bg-accent"}`} style={{ width: `${pct}%` }} />
             </div>
-            <div className="mt-2 flex justify-between text-sm text-muted">
-              <span className="num">{formatGbp(week.left)} left</span>
-              <span>{week.bonus > 0 ? `Includes ${formatGbp(week.bonus)} bonus` : "£250 base"}</span>
+            <div className="mt-2 flex justify-between gap-3 text-sm text-muted">
+              <span className="num">{over ? "£0 left · Hard stop" : `${formatGbp(week.left)} left`}</span>
+              <span className="text-right">{over ? `Over by ${formatGbp(week.spend - week.budget)}` : week.bonus > 0 ? `Includes ${formatGbp(week.bonus)} from all-time sales` : `${formatGbp(week.base)} base`}</span>
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-bg px-4 py-4">
-            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Sales to the next £50</div>
+            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">All-time sales to the next {formatGbp(week.bonusEach, false)}</div>
             <div className="mt-3 flex gap-2" aria-hidden="true">
               {Array.from({ length: week.every }, (_, index) => (
                 <span key={index} className={`h-3 w-3 rounded-full ${index < week.toward ? "bg-accent" : "border border-line-strong bg-surface"}`} />
@@ -257,7 +274,9 @@ export function HomeView() {
             <p className="mt-3 text-sm text-soft">
               <span className="num">{week.toward}</span> of <span className="num">{week.every}</span> · {week.untilNext} more {week.untilNext === 1 ? "sale" : "sales"}
             </p>
-            <p className="mt-1 text-xs text-muted">{week.sales} sold this week · £250 + £50 every 5 sales</p>
+            <p className="mt-1 text-xs text-muted">
+              <span className="num">{week.tierSales}</span> all-time {week.tierSales === 1 ? "sale" : "sales"} · {formatGbp(week.base, false)} + {formatGbp(week.bonusEach, false)} every {week.every}. {week.sales} sold this week.
+            </p>
           </div>
         </div>
       </section>

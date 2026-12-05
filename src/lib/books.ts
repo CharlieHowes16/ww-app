@@ -10,6 +10,7 @@ import {
   ratioRound,
   sumField,
 } from "./format";
+import { priceAction, type PriceAction } from "./price-drop";
 import { parseSize } from "./upload";
 
 export const BOOK_TAB_NAMES = [
@@ -70,6 +71,8 @@ export type Pair = {
   estimatedRoi: number | null;
   needsAttention: boolean;
   attentionReason: string;
+  /** Price drop or 30-day dead stock. Empty stage for pending, sold, and fresh listings. */
+  priceDrop: PriceAction;
   grade: string;
   seller: string;
   boughtOn: string;
@@ -136,6 +139,8 @@ export type WeekPoint = {
   budget: number;
   bonus: number;
   base: number;
+  /** All-time sales counted toward this week's budget. Not the sales made in the week. */
+  tierSales: number;
   left: number;
   sheetGoal: number | null;
   sheetLeft: number | null;
@@ -192,6 +197,8 @@ export type BooksPayload = {
     purchaseCount: number;
     avgBuy: number | null;
     expenses: number;
+    /** Expenses tab rows that are not shoe purchases. Spending goals are not included. */
+    nonStockExpenses: number;
     onHandCount: number;
     listedCount: number;
     notListedCount: number;
@@ -204,6 +211,8 @@ export type BooksPayload = {
     pendingCost: number;
     stockCost: number;
     avgDaysListed: number | null;
+    /** Average days from listing to sale, on pairs that have sold. */
+    avgDaysToSell: number | null;
     estimatedProfit: number;
     estimatedRoi: number | null;
     estimatedCount: number;
@@ -222,6 +231,7 @@ export type BooksPayload = {
     sheetGoal: number | null;
     sheetLeft: number | null;
     daysLeft: number;
+    tierSales: number;
   };
   thisMonth: MonthPoint;
   weeks: WeekPoint[];
@@ -470,6 +480,28 @@ export const STOCK_FILTERS: {
   { id: "sold", label: "Sold", match: (pair) => pair.statusClass === "sold" },
 ];
 
+const STOCK_EXPENSE_CATEGORY =
+  /^(stock|inventory|shoes|trainers|sneakers|pairs|purchases|purchase|cost of goods|cogs)$/i;
+
+/**
+ * Expenses-tab rows that are not shoe purchases.
+ * Packaging, labels, fees, supplies, cleaning products, subscriptions, and other costs count.
+ * A category named Stock (or Purchases, Inventory, …) does not, so unsold pairs are not deducted twice.
+ * The Spending tab is a weekly stock-budget goal, not an expense, and is never passed here.
+ */
+export function isNonStockExpense(row: { category?: string | null; expense?: string | null }): boolean {
+  const category = String(row.category || "").trim();
+  const name = String(row.expense || "").trim();
+  if (!category && !name) return false;
+  return !STOCK_EXPENSE_CATEGORY.test(category);
+}
+
+/**
+ * Weekly purchase budget.
+ * Pass all-time cumulative sales, not the sales made inside one week:
+ * base + bonus * floor(allTimeSales / every). With the defaults that is £250,
+ * £300 from 5 sales, and £350 from 10.
+ */
 export function budgetForSales(salesCount: number, base: number, bonus: number, every: number): BudgetBreakdown {
   const sales = Math.max(0, Math.floor(Number(salesCount) || 0));
   const step = every > 0 ? every : 5;
@@ -663,12 +695,14 @@ export function resolveDaysListed(
   return Math.max(0, daysBetween(listedOn, end));
 }
 
-function attentionFor(pair: Pick<Pair, "statusClass" | "daysListed" | "daysUnlisted" | "estimatedSale" | "cost">) {
+function attentionFor(
+  pair: Pick<Pair, "statusClass" | "daysListed" | "daysUnlisted" | "estimatedSale" | "cost" | "priceDrop">,
+) {
   if (pair.statusClass === "sold" || pair.statusClass === "pending" || pair.statusClass === "other") {
     return { needsAttention: false, attentionReason: "" };
   }
-  if ((pair.statusClass === "listed" || pair.statusClass === "onHand") && pair.daysListed != null && pair.daysListed >= 14) {
-    return { needsAttention: true, attentionReason: `Listed ${pair.daysListed} days` };
+  if (pair.priceDrop.stage === "dead" || pair.priceDrop.stage === "drop") {
+    return { needsAttention: true, attentionReason: pair.priceDrop.label };
   }
   if (pair.statusClass === "notListed" && pair.daysUnlisted != null && pair.daysUnlisted >= 7) {
     return { needsAttention: true, attentionReason: unlistedHoldingLabel(pair.statusClass, pair.daysUnlisted) };
@@ -884,14 +918,15 @@ export function buildPayload(
       },
       today,
     );
-    const partial = {
+    const drop = priceAction({ statusClass, daysListed, listedPrice, cost });
+    const attention = attentionFor({
       statusClass,
       daysListed,
       daysUnlisted,
       estimatedSale,
       cost,
-    };
-    const attention = attentionFor(partial);
+      priceDrop: drop,
+    });
     return {
       rowNumber: Number(rec.rowNumber),
       sku,
@@ -921,6 +956,7 @@ export function buildPayload(
       estimatedRoi,
       needsAttention: attention.needsAttention,
       attentionReason: attention.attentionReason,
+      priceDrop: drop,
       grade: purchase?.grade || "",
       seller: purchase?.seller || "",
       boughtOn: purchase?.boughtOn || "",
@@ -953,17 +989,31 @@ export function buildPayload(
   for (const row of expenses) if (row.date) dates.push(row.date);
   const firstDate = dates.length ? [...dates].sort()[0] : today;
 
+  const nonStockExpenses = expenses.filter((row) => isNonStockExpense(row));
+
+  /** All-time sales up to the end of a week. Undated sales count only in the week that contains today. */
+  const tierSalesAsOf = (end: string): number => {
+    let count = 0;
+    for (const row of sales) {
+      if (!row.date) {
+        if (end >= today) count += 1;
+      } else if (row.date <= end) count += 1;
+    }
+    return count;
+  };
+
   const weekSlice = (start: string): WeekPoint => {
     const end = addIsoDays(start, 6);
     const weekSales = sales.filter((row) => inSpan(row.date, start, end));
     const weekBuys = purchases.filter((row) => inSpan(row.date, start, end));
-    const weekCosts = expenses.filter((row) => inSpan(row.date, start, end));
+    const weekCosts = expenses.filter((row) => inSpan(row.date, start, end) && isNonStockExpense(row));
     const weekRevenue = sumField(weekSales, "revenue");
     const weekCost = sumField(weekSales, "cost");
     const weekProfit = moneyRound(weekRevenue - weekCost);
     const weekSpend = sumField(weekBuys, "totalCost");
     const weekExpenses = sumField(weekCosts, "cost");
-    const budget = budgetForSales(weekSales.length, base, bonus, every);
+    const tierSales = tierSalesAsOf(end);
+    const budget = budgetForSales(tierSales, base, bonus, every);
     const sheetGoal = goalFor(goals, start);
     return {
       start,
@@ -978,6 +1028,7 @@ export function buildPayload(
       budget: budget.budget,
       bonus: budget.bonus,
       base: budget.base,
+      tierSales,
       left: moneyRound(budget.budget - weekSpend),
       sheetGoal,
       sheetLeft: sheetGoal == null ? null : moneyRound(sheetGoal - weekSpend),
@@ -991,12 +1042,12 @@ export function buildPayload(
     current = weekSlice(currentStart);
     weeks.push(current);
   }
-  const currentBudget = budgetForSales(current.sales, base, bonus, every);
+  const currentBudget = budgetForSales(current.tierSales, base, bonus, every);
 
   const months = enumerateMonths(firstDate, today).map((window) => {
     const monthSales = sales.filter((row) => inSpan(row.date, window.start, window.end));
     const monthBuys = purchases.filter((row) => inSpan(row.date, window.start, window.end));
-    const monthCosts = expenses.filter((row) => inSpan(row.date, window.start, window.end));
+    const monthCosts = expenses.filter((row) => inSpan(row.date, window.start, window.end) && isNonStockExpense(row));
     const monthRevenue = sumField(monthSales, "revenue");
     const monthCost = sumField(monthSales, "cost");
     const monthProfit = moneyRound(monthRevenue - monthCost);
@@ -1056,6 +1107,7 @@ export function buildPayload(
       purchaseCount: purchases.length,
       avgBuy: averageField(purchases, "totalCost"),
       expenses: expenseTotal,
+      nonStockExpenses: sumField(nonStockExpenses, "cost"),
       onHandCount: onHand.length,
       listedCount: listed.length,
       notListedCount: notListed.length,
@@ -1068,6 +1120,7 @@ export function buildPayload(
       pendingCost: sumField(pending, "cost"),
       stockCost: moneyRound(sumField(onHand, "cost") + sumField(pending, "cost")),
       avgDaysListed: averageField(listed, "daysListed"),
+      avgDaysToSell: averageField(soldRows, "daysListed"),
       estimatedProfit: sumField(unsoldWithEstimate, "estimatedProfit"),
       estimatedRoi: ratioRound(averageRatio(unsoldWithEstimate, "estimatedRoi")),
       estimatedCount: unsoldWithEstimate.length,
@@ -1094,6 +1147,7 @@ export function buildPayload(
       sheetGoal: current.sheetGoal,
       sheetLeft: current.sheetLeft,
       daysLeft: inclusiveDays(today, current.end),
+      tierSales: current.tierSales,
     },
     thisMonth: monthHit || {
       start: thisMonthWindow.start,
