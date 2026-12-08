@@ -1,5 +1,5 @@
 import { passwordReady, readConfig } from "@/lib/config";
-import { constantTimeEqual, newOwnerSession, sealSession, sessionCookie } from "@/lib/session";
+import { constantTimeEqual, newOwnerSession, requestIsSecure, sealSession, sessionCookie } from "@/lib/session";
 
 const attempts = new Map<string, { count: number; reset: number }>();
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     if (body.demo) {
       return Response.json(
         { ok: true, mode: "demo" },
-        { headers: { "Set-Cookie": sessionCookie("demo") } },
+        { headers: { "Set-Cookie": sessionCookie("demo", requestIsSecure(request)) } },
       );
     }
     return Response.json({ error: "Set WW_APP_PASSWORD to open the live books. You can preview the sample." }, { status: 400 });
@@ -34,5 +34,5 @@ export async function POST(request: Request) {
   }
   attempts.delete(ip);
   const token = await sealSession(newOwnerSession(), config.sessionSecret);
-  return Response.json({ ok: true, mode: "live" }, { headers: { "Set-Cookie": sessionCookie(token) } });
+  return Response.json({ ok: true, mode: "live" }, { headers: { "Set-Cookie": sessionCookie(token, requestIsSecure(request)) } });
 }

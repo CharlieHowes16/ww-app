@@ -30,7 +30,8 @@ async function fromRaw(request: Request) {
     return Response.json({ error: photoTooBigMessage() }, { status: 413 });
   }
   if (!isJpeg(bytes)) return Response.json({ error: "That photo was not a JPEG. Add it again." }, { status: 400 });
-  const result = await addUploadPhoto(token, index, bytes);
+  const checkExisting = request.headers.get("x-upload-mode") === "replace";
+  const result = await addUploadPhoto(token, index, bytes, checkExisting);
   return Response.json({ ok: true, ...result });
 }
 

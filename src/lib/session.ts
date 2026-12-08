@@ -71,14 +71,20 @@ export async function openSession(token: string | undefined, secret: string): Pr
   return json;
 }
 
-export function sessionCookie(token: string): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${MAX_AGE}${secure}`;
+export function requestIsSecure(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (forwarded) return forwarded === "https";
+  return new URL(request.url).protocol === "https:";
 }
 
-export function clearSessionCookie(): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`;
+export function sessionCookie(token: string, secure = process.env.NODE_ENV === "production"): string {
+  const flag = secure ? "; Secure" : "";
+  return `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${MAX_AGE}${flag}`;
+}
+
+export function clearSessionCookie(secure = process.env.NODE_ENV === "production"): string {
+  const flag = secure ? "; Secure" : "";
+  return `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${flag}`;
 }
 
 export function readCookie(header: string | null, name = COOKIE): string | undefined {

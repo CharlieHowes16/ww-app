@@ -11,7 +11,15 @@ export function ServiceWorker() {
       });
       return;
     }
-    void navigator.serviceWorker.register("/sw.js");
+    const update = () => {
+      void navigator.serviceWorker.getRegistration().then((reg) => reg?.update().catch(() => undefined));
+    };
+    void navigator.serviceWorker.register("/sw.js").then((reg) => reg.update().catch(() => undefined));
+    const onVisible = () => {
+      if (document.visibilityState === "visible") update();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
   return null;
 }

@@ -1,3 +1,4 @@
+import { fetchDeadline, NET } from "./fetch-deadline";
 import { PHOTO_MAX_UPLOAD_BYTES, photoTooBigMessage } from "./photo-prep";
 
 export type DriveSession = {
@@ -39,12 +40,22 @@ export async function readUploadError(res: Response): Promise<string> {
   return `The upload failed (${res.status}). Your photos are still selected.`;
 }
 
-async function postJson(fetchImpl: FetchImpl, url: string, body: unknown): Promise<{ res: Response; json: Record<string, unknown> }> {
-  const res = await fetchImpl(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function postJson(
+  fetchImpl: FetchImpl,
+  url: string,
+  body: unknown,
+  label: string,
+  timeoutMs: number,
+): Promise<{ res: Response; json: Record<string, unknown> }> {
+  const res = await fetchDeadline(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    { timeoutMs, label, fetchImpl },
+  );
   if (!res.ok) throw new Error(await readUploadError(res));
   return { res, json: asRecord(await res.json().catch(() => ({}))) };
 }
@@ -60,27 +71,41 @@ export async function sendPreparedPhoto(input: {
   index: number;
   blob: Blob;
   fetchImpl?: FetchImpl;
+  onPhase?: (phase: "session" | "drive" | "server") => void;
+  deadlines?: Partial<Record<"session" | "put" | "commit" | "photo", number>>;
 }): Promise<SendResult> {
   if (input.blob.size > PHOTO_MAX_UPLOAD_BYTES || input.blob.size < 100) {
     throw new Error(photoTooBigMessage());
   }
   const fetchImpl = input.fetchImpl ?? fetch;
+  const deadlines = {
+    session: input.deadlines?.session ?? NET.session,
+    put: input.deadlines?.put ?? NET.put,
+    commit: input.deadlines?.commit ?? NET.commit,
+    photo: input.deadlines?.photo ?? NET.photo,
+  };
   if (input.token !== "demo") {
     try {
-      return await sendDirect(input.token, input.index, input.blob, fetchImpl);
+      return await sendDirect(input.token, input.index, input.blob, fetchImpl, deadlines, input.onPhase);
     } catch (err) {
       if (!canFallBack(err)) throw err;
     }
   }
-  const res = await fetchImpl("/api/upload/photo", {
-    method: "POST",
-    headers: {
-      "Content-Type": "image/jpeg",
-      "X-Upload-Token": input.token,
-      "X-Photo-Index": String(input.index),
+  input.onPhase?.("server");
+  const res = await fetchDeadline(
+    "/api/upload/photo",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "image/jpeg",
+        "X-Upload-Token": input.token,
+        "X-Photo-Index": String(input.index),
+        "X-Upload-Mode": "replace",
+      },
+      body: input.blob,
     },
-    body: input.blob,
-  });
+    { timeoutMs: deadlines.photo, label: "Sending the photo", fetchImpl },
+  );
   if (!res.ok) throw new Error(await readUploadError(res));
   const json = asRecord(await res.json().catch(() => ({})));
   return { token: String(json.token || input.token), via: "server" };
@@ -92,35 +117,55 @@ function canFallBack(err: unknown): boolean {
   return true;
 }
 
-async function sendDirect(token: string, index: number, blob: Blob, fetchImpl: FetchImpl): Promise<SendResult> {
-  const started = await postJson(fetchImpl, "/api/upload/session", { token, index, byteLength: blob.size });
+async function sendDirect(
+  token: string,
+  index: number,
+  blob: Blob,
+  fetchImpl: FetchImpl,
+  deadlines: { session: number; put: number; commit: number },
+  onPhase?: (phase: "session" | "drive" | "server") => void,
+): Promise<SendResult> {
+  onPhase?.("session");
+  const origin = typeof location === "undefined" ? "" : location.origin;
+  const started = await postJson(
+    fetchImpl,
+    "/api/upload/session",
+    { token, index, byteLength: blob.size, origin },
+    "Starting the photo upload",
+    deadlines.session,
+  );
   const sessions = Array.isArray(started.json.sessions) ? (started.json.sessions as DriveSession[]) : [];
   let next = String(started.json.token || token);
   if (!sessions.length) throw new Error("Drive did not start an upload session.");
   for (const session of sessions) {
     if (session.done && session.fileId) continue;
     if (!session.url) throw new Error("Drive did not start an upload session.");
-    let put: Response;
-    try {
-      put = await fetchImpl(session.url, {
+    onPhase?.("drive");
+    // No retry here. A hung PUT (Safari CORS preflight that never finishes) must fall back
+    // to the server upload instead of sitting on the same request.
+    const put = await fetchDeadline(
+      session.url,
+      {
         method: "PUT",
-        headers: { "Content-Type": "image/jpeg" },
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Content-Range": `bytes 0-${blob.size - 1}/${blob.size}`,
+        },
         body: blob,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not reach Drive.";
-      throw new Error(`Could not reach Drive (${message}).`);
-    }
+      },
+      { timeoutMs: deadlines.put, retries: 0, label: "Uploading the photo to Drive", fetchImpl },
+    );
     if (!put.ok) throw new Error(await readUploadError(put));
     const meta = asRecord(await put.json().catch(() => ({})));
     const fileId = String(meta.id || "");
     if (!fileId) throw new Error("Drive did not return the new file.");
-    const saved = await postJson(fetchImpl, "/api/upload/commit", {
-      token: next,
-      index,
-      folderId: session.folderId,
-      fileId,
-    });
+    const saved = await postJson(
+      fetchImpl,
+      "/api/upload/commit",
+      { token: next, index, folderId: session.folderId, fileId },
+      "Saving the photo",
+      deadlines.commit,
+    );
     next = String(saved.json.token || next);
   }
   return { token: next, via: "drive" };

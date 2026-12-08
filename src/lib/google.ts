@@ -3,8 +3,10 @@ import { google } from "googleapis";
 import { buildPayload, type BooksPayload, type TabGrid, type Tabs } from "./books";
 import { driveReady, googleReady, readConfig, type AppConfig } from "./config";
 import { londonToday } from "./dates";
+import { withDeadline } from "./deadline";
 import { demoBooks } from "./demo";
 import { friendlyGoogleError, type GoogleErrorContext } from "./errors";
+import { fetchDeadline } from "./fetch-deadline";
 import { drivePace, KeyLock, RequestGate, TtlCache, withGoogleRetry } from "./google-quota";
 import { NOTE_HEADERS, noteToRow, parseNotes, type Note } from "./notes";
 import { PHOTO_MAX_UPLOAD_BYTES, photoTooBigMessage } from "./photo-prep";
@@ -32,6 +34,9 @@ const PARENT_NAME_TTL_MS = 5 * 60_000;
 const FOLDER_INDEX_TTL_MS = 45_000;
 const FILE_ID_TTL_MS = 30 * 60_000;
 const PHOTO_MAX_BYTES = PHOTO_MAX_UPLOAD_BYTES;
+/** One Drive or Sheets call. Longer than a slow reply, shorter than a hung socket. */
+const GOOGLE_CALL_TIMEOUT_MS = 25_000;
+const GOOGLE_DEADLINE_MS = GOOGLE_CALL_TIMEOUT_MS + 2_000;
 
 const RANGES: Record<string, string> = {
   "Inventory Tracker": "'Inventory Tracker'!A1:J",
@@ -88,7 +93,9 @@ async function authorize(config: AppConfig): Promise<void> {
   const auth = authClient(config);
   if (!authState || authState.auth !== auth) return;
   if (!authState.ready) {
-    authState.ready = withGoogleRetry(() => auth.authorize().then(() => undefined)).catch((err: unknown) => {
+    authState.ready = withGoogleRetry(() =>
+      withDeadline(auth.authorize().then(() => undefined), GOOGLE_DEADLINE_MS, "Google sign-in"),
+    ).catch((err: unknown) => {
       if (authState?.auth === auth) authState.ready = null;
       throw err;
     });
@@ -99,31 +106,37 @@ async function authorize(config: AppConfig): Promise<void> {
 function sheetsApi(config: AppConfig): Sheets {
   const auth = authClient(config);
   if (sheetsClient) return sheetsClient;
-  sheetsClient = google.sheets({ version: "v4", auth });
+  sheetsClient = google.sheets({ version: "v4", auth, timeout: GOOGLE_CALL_TIMEOUT_MS });
   return sheetsClient;
 }
 
 function driveApi(config: AppConfig): Drive {
   const auth = authClient(config);
   if (driveClient) return driveClient;
-  driveClient = google.drive({ version: "v3", auth });
+  driveClient = google.drive({ version: "v3", auth, timeout: GOOGLE_CALL_TIMEOUT_MS });
   return driveClient;
 }
 
 async function sheetsCall<T>(config: AppConfig, run: (sheets: Sheets) => Promise<T>): Promise<T> {
   await authorize(config);
   const sheets = sheetsApi(config);
-  return withGoogleRetry(() => run(sheets));
+  return withGoogleRetry(() => withDeadline(run(sheets), GOOGLE_DEADLINE_MS, "Google Sheets"));
 }
 
 async function driveCall<T>(config: AppConfig, run: (drive: Drive) => Promise<T>): Promise<T> {
   await authorize(config);
   const drive = driveApi(config);
-  return withGoogleRetry(() => driveGate.run(() => run(drive)));
+  // The deadline sits inside the gate so a stuck call releases the slot instead of wedging this process.
+  return withGoogleRetry(() => driveGate.run(() => withDeadline(run(drive), GOOGLE_DEADLINE_MS, "Google Drive")));
 }
 
 function quoteDrive(value: string): string {
   return `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+}
+
+/** Names that could collide with a new pair folder, without listing the whole to-post directory. */
+export function folderCollisionQuery(parentId: string, baseName: string): string {
+  return `${quoteDrive(parentId)} in parents and trashed = false and name contains ${quoteDrive(baseName)}`;
 }
 
 function fileKey(folderId: string, name: string): string {
@@ -238,6 +251,7 @@ export function resetGoogleCaches() {
   parentNames.invalidate();
   folderIndex.invalidate();
   fileIds.clear();
+  clearStartedUploads();
   authState = null;
   sheetsClient = null;
   driveClient = null;
@@ -419,6 +433,30 @@ async function listNames(config: AppConfig, parentId: string): Promise<string[]>
   return files.map((file) => file.name);
 }
 
+async function listMatchingNames(config: AppConfig, parentId: string, baseName: string): Promise<string[]> {
+  const names: string[] = [];
+  let pageToken: string | undefined;
+  let pages = 0;
+  do {
+    const res = await driveCall(config, (drive) =>
+      drive.files.list({
+        q: folderCollisionQuery(parentId, baseName),
+        fields: "nextPageToken, files(id, name)",
+        pageSize: 100,
+        pageToken,
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      }),
+    );
+    for (const file of res.data.files || []) {
+      if (file.name) names.push(file.name);
+    }
+    pageToken = res.data.nextPageToken || undefined;
+    pages += 1;
+  } while (pageToken && pages < 5);
+  return names;
+}
+
 async function parentName(config: AppConfig, parentId: string): Promise<string> {
   return parentNames.resolve(parentId, async () => {
     const meta = await driveCall(config, (drive) =>
@@ -511,6 +549,21 @@ async function putFile(
   return id;
 }
 
+type StartedUpload = { token: string; folders: PendingUpload["folders"]; demo: boolean };
+
+const startedUploads = new TtlCache<StartedUpload>(10 * 60_000);
+const startingUploads = new Map<string, Promise<StartedUpload>>();
+
+function validClientId(value: string | undefined): string {
+  const id = (value || "").trim();
+  return /^[A-Za-z0-9-]{8,80}$/.test(id) ? id : "";
+}
+
+function clearStartedUploads() {
+  startedUploads.invalidate();
+  startingUploads.clear();
+}
+
 export async function startUpload(input: {
   sku: string;
   title: string;
@@ -519,7 +572,37 @@ export async function startUpload(input: {
   platforms: string[];
   photoCount: number;
   details: DetailsInput;
-}): Promise<{ token: string; folders: PendingUpload["folders"]; demo: boolean }> {
+  /** Same id on a retry returns the folders already opened, instead of creating another pair. */
+  clientId?: string;
+}): Promise<StartedUpload> {
+  const clientId = validClientId(input.clientId);
+  if (clientId) {
+    const cached = startedUploads.peek(clientId);
+    if (cached) return cached;
+    const existing = startingUploads.get(clientId);
+    if (existing) return existing;
+  }
+  const run = startUploadWork(input)
+    .then((result) => {
+      if (clientId) startedUploads.set(clientId, result);
+      return result;
+    })
+    .finally(() => {
+      if (clientId) startingUploads.delete(clientId);
+    });
+  if (clientId) startingUploads.set(clientId, run);
+  return run;
+}
+
+async function startUploadWork(input: {
+  sku: string;
+  title: string;
+  priceLabel: string;
+  condition: string;
+  platforms: string[];
+  photoCount: number;
+  details: DetailsInput;
+}): Promise<StartedUpload> {
   const config = readConfig();
   if (!driveReady(config)) {
     return {
@@ -565,7 +648,7 @@ export async function startUpload(input: {
         const problem = assertSafeDestination(plan.folderId, name, allowed);
         if (problem) throw new Error(problem);
         if (name === POSTED_FOLDER_NAME) throw new Error("Refusing to put anything in the Posted folder.");
-        const existing = await listNames(config, plan.folderId);
+        const existing = await listMatchingNames(config, plan.folderId, folderName);
         const childName = uniqueName(existing, folderName);
         if (isPostedName(childName)) throw new Error("Refusing to create a folder named Posted.");
         const child = await driveCall(config, (drive) =>
@@ -655,7 +738,7 @@ function rememberUploaded(pending: PendingUpload, file: UploadedFile): PendingUp
   return { ...pending, uploaded };
 }
 
-export async function addUploadPhoto(token: string, index: number, bytes: Uint8Array) {
+export async function addUploadPhoto(token: string, index: number, bytes: Uint8Array, checkExisting = false) {
   if (token === "demo") {
     const name = assertUploadPhoto(index, bytes, MAX_SAFE);
     return { name, demo: true, token };
@@ -668,7 +751,7 @@ export async function addUploadPhoto(token: string, index: number, bytes: Uint8A
     let next = pending;
     for (const folder of pending.folders) {
       const known = (next.uploaded || []).find((item) => item.folderId === folder.id && item.name === name)?.fileId;
-      const fileId = await putFile(config, folder.id, name, "image/jpeg", body, !known, known);
+      const fileId = await putFile(config, folder.id, name, "image/jpeg", body, checkExisting ? false : !known, known);
       next = rememberUploaded(next, { folderId: folder.id, name, fileId });
     }
     return { name, demo: false, token: await sealPending(next) };
@@ -699,11 +782,12 @@ export async function openResumableSession(input: {
   folderId: string;
   name: string;
   byteLength: number;
+  origin?: string;
   fetchImpl?: typeof fetch;
 }): Promise<string> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const res = await withGoogleRetry(async () => {
-    const response = await fetchImpl(
+    const response = await fetchDeadline(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
       {
         method: "POST",
@@ -712,6 +796,7 @@ export async function openResumableSession(input: {
           "Content-Type": "application/json; charset=UTF-8",
           "X-Upload-Content-Type": "image/jpeg",
           "X-Upload-Content-Length": String(input.byteLength),
+          ...(input.origin ? { Origin: input.origin } : {}),
         },
         body: JSON.stringify({
           name: input.name,
@@ -719,6 +804,7 @@ export async function openResumableSession(input: {
           parents: [input.folderId],
         }),
       },
+      { timeoutMs: GOOGLE_CALL_TIMEOUT_MS, retries: 0, label: "Drive upload session", fetchImpl },
     );
     if (response.ok) return response;
     const text = await response.text();
@@ -731,7 +817,7 @@ export async function openResumableSession(input: {
   return location;
 }
 
-export async function createUploadSessions(token: string, index: number, byteLength: number) {
+export async function createUploadSessions(token: string, index: number, byteLength: number, origin = "") {
   if (!Number.isFinite(byteLength) || byteLength < 100 || byteLength > PHOTO_MAX_BYTES) {
     throw new Error(photoTooBigMessage());
   }
@@ -753,7 +839,7 @@ export async function createUploadSessions(token: string, index: number, byteLen
         sessions.push({ folderId: folder.id, label: folder.label, name, url: "", fileId: existing.fileId, done: true });
         continue;
       }
-      const url = await openResumableSession({ accessToken, folderId: folder.id, name, byteLength });
+      const url = await openResumableSession({ accessToken, folderId: folder.id, name, byteLength, origin });
       sessions.push({ folderId: folder.id, label: folder.label, name, url, fileId: "", done: false });
     }
     return { demo: false as const, token, sessions };
