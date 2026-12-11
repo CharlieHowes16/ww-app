@@ -87,6 +87,19 @@ export function StatusPill({ statusClass, status }: { statusClass: StatusClass; 
   );
 }
 
+export function EstimateTag() {
+  return <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">est</span>;
+}
+
+export function MarkedAmount({ value, mark }: { value: string; mark?: boolean }) {
+  return (
+    <span className="inline-flex items-baseline justify-end gap-1 whitespace-nowrap">
+      {value}
+      {mark ? <EstimateTag /> : null}
+    </span>
+  );
+}
+
 export function RoiPill({ ratio }: { ratio: number | null | undefined }) {
   const known = ratio != null && Number.isFinite(ratio);
   const good = known && ratio >= 0.8;

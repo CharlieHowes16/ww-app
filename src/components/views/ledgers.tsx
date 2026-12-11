@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { BooksPayload, Pair } from "@/lib/books";
+import type { BooksPayload, Pair, Purchase } from "@/lib/books";
 import { formatDayYear, formatUk } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
+import { isActualLoss, marginLabels, purchaseMargin } from "@/lib/margin";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
-import { Bone, inputClass, PageIntro, RoiPill } from "../ui";
+import { Bone, EstimateTag, inputClass, MarkedAmount, PageIntro, RoiPill } from "../ui";
 
 export function SalesView() {
   const books = useBooks();
@@ -25,11 +26,11 @@ export function SalesView() {
         { key: "platform", label: "Platform", sort: (row) => row.platform, render: (row) => row.platform },
         { key: "revenue", label: "Revenue", align: "right", sort: (row) => row.revenue || 0, render: (row) => formatGbp(row.revenue) },
         { key: "cost", label: "Cost", align: "right", sort: (row) => row.cost || 0, render: (row) => formatGbp(row.cost) },
-        { key: "profit", label: "Profit", align: "right", sort: (row) => row.profit || 0, render: (row) => formatGbp(row.profit) },
+        { key: "profit", label: "Profit", align: "right", sort: (row) => row.profit ?? Number.NEGATIVE_INFINITY, render: (row) => <span className={row.profit != null && row.profit < 0 ? "text-bad" : undefined}>{formatGbp(row.profit)}</span> },
         { key: "roi", label: "ROI", align: "right", sort: (row) => row.roi || 0, render: (row) => <RoiPill ratio={row.roi} /> },
       ]}
       card={(row) => (
-        <CardTitle sku={row.sku} title={row.item} meta={`${formatDayYear(row.date) || "No date"} · ${row.platform || "—"}`} values={[["Revenue", formatGbp(row.revenue)], ["Profit", formatGbp(row.profit)], ["ROI", formatPct(row.roi)]]} />
+        <CardTitle sku={row.sku} title={row.item} meta={`${formatDayYear(row.date) || "No date"} · ${row.platform || "—"}`} values={[["Revenue", formatGbp(row.revenue)], ["Profit", formatGbp(row.profit), row.profit != null && row.profit < 0 ? "text-bad" : ""], ["ROI", formatPct(row.roi)]]} />
       )}
       title="Sales"
       detail="What sold, the profit, and the platform."
@@ -39,29 +40,93 @@ export function SalesView() {
 
 export function PurchasesView() {
   const { data, error, refresh } = useBooks();
+  const purchases = data?.books.purchases || [];
+  const pairBySku = useMemo(() => {
+    const map = new Map<string, Pair>();
+    for (const pair of data?.books.pairs || []) {
+      if (pair.sku && !map.has(pair.sku)) map.set(pair.sku, pair);
+    }
+    return map;
+  }, [data]);
+  const marginFor = (row: Purchase) => purchaseMargin(row, row.sku ? pairBySku.get(row.sku) : undefined);
+  const labels = marginLabels(
+    purchases.some((row) => marginFor(row).kind === "actual"),
+    purchases.some((row) => marginFor(row).kind === "estimate"),
+  );
   return (
     <Ledger
-      rows={data?.books.purchases || []}
+      rows={purchases}
       loading={!data}
       error={error}
       onRetry={refresh}
       search={(row, q) => `${row.sku} ${row.product} ${row.seller} ${row.size}`.toLowerCase().includes(q)}
-      pairFor={(row, data) => data.pairs.find((pair) => pair.sku === row.sku) || null}
+      pairFor={(row, books) => (row.sku ? books.pairs.find((pair) => pair.sku === row.sku) || null : null)}
       columns={[
         { key: "date", label: "Date", sort: (row) => row.date, render: (row) => formatDayYear(row.date) },
         { key: "sku", label: "SKU", sort: (row) => row.sku, render: (row) => row.sku },
         { key: "product", label: "Product", sort: (row) => row.product, render: (row) => row.product },
         { key: "size", label: "Size", sort: (row) => row.size, render: (row) => `${row.size}${row.gender ? ` · ${row.gender}` : ""}` },
         { key: "cost", label: "Cost", align: "right", sort: (row) => row.totalCost || 0, render: (row) => formatGbp(row.totalCost) },
-        { key: "est", label: "Est. sale", align: "right", sort: (row) => row.revenueEst || 0, render: (row) => formatGbp(row.revenueEst) },
-        { key: "profit", label: "Est. profit", align: "right", sort: (row) => row.profitEst || 0, render: (row) => formatGbp(row.profitEst) },
-        { key: "roi", label: "Est. ROI", align: "right", sort: (row) => row.roiEst || 0, render: (row) => <RoiPill ratio={row.roiEst} /> },
+        {
+          key: "est",
+          label: labels.sale,
+          align: "right",
+          sort: (row) => marginFor(row).sale ?? Number.NEGATIVE_INFINITY,
+          render: (row) => {
+            const margin = marginFor(row);
+            return <MarkedAmount value={formatGbp(margin.sale)} mark={labels.markEstimates && margin.kind === "estimate"} />;
+          },
+        },
+        {
+          key: "profit",
+          label: labels.profit,
+          align: "right",
+          sort: (row) => marginFor(row).profit ?? Number.NEGATIVE_INFINITY,
+          render: (row) => {
+            const margin = marginFor(row);
+            return <span className={isActualLoss(margin) ? "text-bad" : undefined}><MarkedAmount value={formatGbp(margin.profit)} mark={labels.markEstimates && margin.kind === "estimate"} /></span>;
+          },
+        },
+        {
+          key: "roi",
+          label: labels.roi,
+          align: "right",
+          sort: (row) => marginFor(row).roi ?? Number.NEGATIVE_INFINITY,
+          render: (row) => {
+            const margin = marginFor(row);
+            return (
+              <span className="inline-flex items-center justify-end gap-1.5">
+                <RoiPill ratio={margin.roi} />
+                {labels.markEstimates && margin.kind === "estimate" ? <EstimateTag /> : null}
+              </span>
+            );
+          },
+        },
       ]}
-      card={(row) => (
-        <CardTitle sku={row.sku} title={row.product} meta={`${row.size || "—"} · ${row.gender || "—"}`} values={[["Cost", formatGbp(row.totalCost)], ["Est. profit", formatGbp(row.profitEst)], ["ROI", formatPct(row.roiEst)]]} />
-      )}
+      card={(row) => {
+        const margin = marginFor(row);
+        const estimated = margin.kind === "estimate";
+        return (
+          <CardTitle
+            sku={row.sku}
+            title={row.product}
+            meta={`${row.size || "—"} · ${row.gender || "—"}`}
+            values={estimated
+              ? [
+                  ["Cost", formatGbp(row.totalCost)],
+                  ["Est. profit", formatGbp(margin.profit)],
+                  ["ROI", formatPct(margin.roi)],
+                ]
+              : [
+                  ["Sold", formatGbp(margin.sale)],
+                  ["Profit", formatGbp(margin.profit), isActualLoss(margin) ? "text-bad" : ""],
+                  ["ROI", formatPct(margin.roi)],
+                ]}
+          />
+        );
+      }}
       title="Purchases"
-      detail="Cost, the estimate, and who you bought from."
+      detail="Cost, the margin, and who you bought from."
     />
   );
 }
@@ -304,17 +369,17 @@ function Ledger<T>({
   return <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-5 md:px-8 md:py-8">{body}</div>;
 }
 
-function CardTitle({ sku, title, meta, values }: { sku?: string; title: string; meta: string; values: string[][] }) {
+function CardTitle({ sku, title, meta, values }: { sku?: string; title: string; meta: string; values: Array<[string, string, string?]> }) {
   return (
     <span className="block">
       {sku ? <span className="num text-xs text-muted">{sku}</span> : null}
       <span className="mt-0.5 block font-medium">{title}</span>
       <span className="block text-xs text-muted">{meta}</span>
       <span className="mt-3 grid grid-cols-3 gap-2">
-        {values.map(([label, value]) => (
+        {values.map(([label, value, tone]) => (
           <span key={label || value}>
             <span className="block text-[10px] uppercase tracking-[0.12em] text-muted">{label}</span>
-            <span className="num text-sm">{value}</span>
+            <span className={`num text-sm ${tone || ""}`}>{value}</span>
           </span>
         ))}
       </span>

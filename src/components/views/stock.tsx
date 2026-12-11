@@ -4,16 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { STOCK_FILTERS, unlistedHoldingLabel, type Pair, type StatusClass } from "@/lib/books";
 import { formatGbp } from "@/lib/format";
+import { displayedMargin, isActualLoss, stockMarginLabels } from "@/lib/margin";
 import { useBooks } from "../books-context";
 import { PairDrawer } from "../drawer";
-import { AttentionPill, Bone, DaysListed, inputClass, PageIntro, RoiPill, StatusPill } from "../ui";
+import { AttentionPill, Bone, DaysListed, EstimateTag, inputClass, MarkedAmount, PageIntro, RoiPill, StatusPill } from "../ui";
 
 const SORTS: { id: string; label: string; value: (pair: Pair) => number | string }[] = [
   { id: "new", label: "Newest", value: (pair) => -(pair.purchaseDate ? Number(pair.purchaseDate.replaceAll("-", "")) : 0) },
   { id: "sku", label: "SKU", value: (pair) => pair.sku },
-  { id: "profit", label: "Highest est. profit", value: (pair) => -(pair.estimatedProfit ?? -999999) },
+  { id: "profit", label: "Highest profit", value: (pair) => -(displayedMargin(pair).profit ?? -999999) },
   { id: "days", label: "Days listed", value: (pair) => -(pair.daysListed ?? -1) },
-  { id: "roi", label: "Highest est. ROI", value: (pair) => -(pair.estimatedRoi ?? -999) },
+  { id: "roi", label: "Highest ROI", value: (pair) => -(displayedMargin(pair).roi ?? -999) },
 ];
 
 export function StockView() {
@@ -104,18 +105,61 @@ export function StockView() {
         ))}
       </div>
       <p className="text-xs text-muted"><span className="num">{rows.length}</span> {rows.length === 1 ? "pair" : "pairs"}{loading ? " · updating" : ""}</p>
-      <div className="hidden overflow-x-auto rounded-[22px] border border-line bg-surface md:block">
-        <table className="w-full text-sm">
-          <thead className="bg-surface text-left text-[11px] uppercase tracking-[0.12em] text-muted">
-            <tr className="border-b border-line">
-              {["SKU", "Pair", "Status", "Days", "Cost", "Est. sale", "Est. profit", "Est. ROI"].map((label, index) => (
-                <th key={label} className={`px-3 py-3 font-medium ${index >= 3 ? "text-right" : ""}`}>{label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((pair) => (
-              <tr key={pair.sku} onClick={() => setOpen(pair)} className="cursor-pointer border-b border-line last:border-0 transition-colors hover:bg-surface-2">
+      <StockTable rows={rows} filter={filter} onOpen={setOpen} />
+      <div className="grid gap-2.5 md:hidden">
+        {rows.map((pair) => {
+          const margin = displayedMargin(pair);
+          const estimated = margin.kind === "estimate";
+          return (
+          <button key={pair.sku} type="button" onClick={() => setOpen(pair)} className="rounded-[20px] border border-line bg-surface p-4 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="num text-xs text-muted">{pair.sku}</span>
+              <span className="flex flex-wrap justify-end gap-1"><StatusPill statusClass={pair.statusClass} status={pair.status} />{pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}</span>
+            </div>
+            <div className="mt-1.5 font-medium leading-snug">{pair.item}</div>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+              {estimated ? <Mini label="Cost" value={formatGbp(pair.cost)} /> : <Mini label="Sold" value={formatGbp(margin.sale)} />}
+              <Mini label={estimated ? "Est. profit" : "Profit"} value={formatGbp(margin.profit)} tone={isActualLoss(margin) ? "text-bad" : undefined} />
+              <span>
+                <span className="block text-[10px] uppercase tracking-[0.12em] text-muted">{estimated ? "Est. ROI" : "ROI"}</span>
+                <RoiPill ratio={margin.roi} />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-center gap-2 text-xs text-muted">
+              <PairAge pair={pair} />
+              {pair.size ? <span>· {pair.size}</span> : null}
+              {pair.platform ? <span className="truncate">· {pair.platform}</span> : null}
+            </div>
+            {pair.priceDrop.stage !== "none" ? <p className="mt-2 text-xs leading-5 text-bad">{pair.priceDrop.label}</p> : null}
+          </button>
+          );
+        })}
+        {rows.length === 0 ? <EmptyStock /> : null}
+      </div>
+      <PairDrawer pair={open} onClose={() => setOpen(null)} />
+    </Wrap>
+  );
+}
+
+function StockTable({ rows, filter, onOpen }: { rows: Pair[]; filter: string; onOpen: (pair: Pair) => void }) {
+  const labels = stockMarginLabels(filter, rows);
+  const headers = ["SKU", "Pair", "Status", "Days", "Cost", labels.sale, labels.profit, labels.roi];
+  return (
+    <div className="hidden overflow-x-auto rounded-[22px] border border-line bg-surface md:block">
+      <table className="w-full text-sm">
+        <thead className="bg-surface text-left text-[11px] uppercase tracking-[0.12em] text-muted">
+          <tr className="border-b border-line">
+            {headers.map((label, index) => (
+              <th key={`${label}-${index}`} className={`px-3 py-3 font-medium ${index >= 3 ? "text-right" : ""}`}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((pair) => {
+            const margin = displayedMargin(pair);
+            const mark = labels.markEstimates && margin.kind === "estimate";
+            return (
+              <tr key={pair.sku} onClick={() => onOpen(pair)} className="cursor-pointer border-b border-line last:border-0 transition-colors hover:bg-surface-2">
                 <td className="num px-3 py-3 text-muted">{pair.sku}</td>
                 <td className="px-3 py-3">
                   <div className="font-medium">{pair.item}</div>
@@ -130,43 +174,21 @@ export function StockView() {
                 </td>
                 <td className="px-3 py-3.5 text-right"><PairAge pair={pair} /></td>
                 <td className="num px-3 py-3.5 text-right">{formatGbp(pair.cost)}</td>
-                <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedSale)}</td>
-                <td className="num px-3 py-3.5 text-right">{formatGbp(pair.estimatedProfit)}</td>
-                <td className="px-3 py-3.5 text-right"><RoiPill ratio={pair.estimatedRoi} /></td>
+                <td className="num px-3 py-3.5 text-right"><MarkedAmount value={formatGbp(margin.sale)} mark={mark} /></td>
+                <td className={`num px-3 py-3.5 text-right ${isActualLoss(margin) ? "text-bad" : ""}`}><MarkedAmount value={formatGbp(margin.profit)} mark={mark} /></td>
+                <td className="px-3 py-3.5 text-right">
+                  <span className="inline-flex items-center justify-end gap-1.5">
+                    <RoiPill ratio={margin.roi} />
+                    {mark ? <EstimateTag /> : null}
+                  </span>
+                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 ? <EmptyStock /> : null}
-      </div>
-      <div className="grid gap-2.5 md:hidden">
-        {rows.map((pair) => (
-          <button key={pair.sku} type="button" onClick={() => setOpen(pair)} className="rounded-[20px] border border-line bg-surface p-4 text-left">
-            <div className="flex items-center justify-between gap-2">
-              <span className="num text-xs text-muted">{pair.sku}</span>
-              <span className="flex flex-wrap justify-end gap-1"><StatusPill statusClass={pair.statusClass} status={pair.status} />{pair.needsAttention ? <AttentionPill reason={pair.attentionReason} /> : null}</span>
-            </div>
-            <div className="mt-1.5 font-medium leading-snug">{pair.item}</div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-              <Mini label="Cost" value={formatGbp(pair.cost)} />
-              <Mini label="Est. profit" value={formatGbp(pair.estimatedProfit)} />
-              <span>
-                <span className="block text-[10px] uppercase tracking-[0.12em] text-muted">Est. ROI</span>
-                <RoiPill ratio={pair.estimatedRoi} />
-              </span>
-            </div>
-            <div className="mt-2.5 flex items-center gap-2 text-xs text-muted">
-              <PairAge pair={pair} />
-              {pair.size ? <span>· {pair.size}</span> : null}
-              {pair.platform ? <span className="truncate">· {pair.platform}</span> : null}
-            </div>
-            {pair.priceDrop.stage !== "none" ? <p className="mt-2 text-xs leading-5 text-bad">{pair.priceDrop.label}</p> : null}
-          </button>
-        ))}
-        {rows.length === 0 ? <EmptyStock /> : null}
-      </div>
-      <PairDrawer pair={open} onClose={() => setOpen(null)} />
-    </Wrap>
+            );
+          })}
+        </tbody>
+      </table>
+      {rows.length === 0 ? <EmptyStock /> : null}
+    </div>
   );
 }
 
@@ -190,11 +212,11 @@ function Wrap({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-3 px-4 py-5 md:px-8 md:py-8">{children}</div>;
 }
 
-function Mini({ label, value }: { label: string; value: string }) {
+function Mini({ label, value, tone = "text-ink" }: { label: string; value: string; tone?: string }) {
   return (
     <span>
       <span className="block text-[10px] uppercase tracking-[0.12em] text-muted">{label}</span>
-      <span className="num text-sm text-ink">{value}</span>
+      <span className={`num text-sm ${tone}`}>{value}</span>
     </span>
   );
 }
