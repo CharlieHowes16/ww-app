@@ -1,6 +1,18 @@
+import { withDeadline } from "./deadline";
 import { fittedSize, isHeicName, PHOTO_EDGE_FALLBACKS, PHOTO_MAX_UPLOAD_BYTES, qualitySteps } from "./photo-prep";
 
 export async function preparePhoto(file: File): Promise<Blob> {
+  try {
+    return await withDeadline(compressPhoto(file), 45_000, "Reading that photo");
+  } catch (err) {
+    if (err instanceof Error && /timed out/i.test(err.message)) {
+      throw new Error(`Could not read ${file.name || "that photo"} in time. Export it as a JPEG and add it again.`);
+    }
+    throw err;
+  }
+}
+
+async function compressPhoto(file: File): Promise<Blob> {
   const source = await decodePhoto(file);
   try {
     for (const edge of PHOTO_EDGE_FALLBACKS) {

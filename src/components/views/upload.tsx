@@ -19,7 +19,8 @@ import {
   type PhotoRole,
 } from "@/lib/upload";
 import { preparePhoto } from "@/lib/prepare-photo";
-import { sendPreparedPhoto } from "@/lib/send-photo";
+import { runUpload, UploadFailed, type UploadResult, type UploadResume } from "@/lib/uploader";
+import { BuildLabel } from "../app-update";
 import { useBooks } from "../books-context";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
@@ -53,14 +54,15 @@ export function UploadView() {
   const [botNote, setBotNote] = useState("");
   const [platforms, setPlatforms] = useState({ Vinted: true, Depop: true, eBay: false });
   const [photos, setPhotos] = useState<Draft[]>([]);
-  const [progress, setProgress] = useState(0);
+  const [uploaded, setUploaded] = useState(0);
+  const [photoTotal, setPhotoTotal] = useState(0);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ demo: boolean; folders: { label: string; name: string; url: string }[] } | null>(null);
+  const [done, setDone] = useState<UploadResult | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const drag = useRef<number | null>(null);
   const prefilled = useRef(false);
-  const resumeRef = useRef<{ token: string; key: string; nextIndex: number } | null>(null);
+  const resumeRef = useRef<{ key: string; resume: UploadResume } | null>(null);
 
   useEffect(() => {
     if (prefilled.current || !pairs.length) return;
@@ -148,17 +150,6 @@ export function UploadView() {
     });
   }
 
-  async function readJson(res: Response): Promise<{ error?: string; [key: string]: unknown }> {
-    const text = await res.text();
-    try {
-      return JSON.parse(text) as { error?: string };
-    } catch {
-      if (res.status === 413) return { error: "That photo is too large to send through the server (413). Your photos are still selected." };
-      if (res.status === 504 || res.status === 408) return { error: "The upload timed out. Your photos are still selected. Send again to continue." };
-      return { error: text.trim().slice(0, 180) || `The upload failed (${res.status}). Your photos are still selected.` };
-    }
-  }
-
   async function submit() {
     const problems = listingIssues({
       hasPair: Boolean(selected),
@@ -173,83 +164,53 @@ export function UploadView() {
     setErrors(problems);
     if (problems.length || !selected || !vinted) return;
 
-    const ordered = moveAuthenticityToEnd(photos).map((photo) => ({ ...photo, state: "ready" as const, error: "" }));
+    const ordered = photos.map((photo) => ({ ...photo, state: "ready" as const, error: "" }));
     setPhotos(ordered);
     const key = uploadKey(ordered);
+    const previous = resumeRef.current?.key === key ? resumeRef.current.resume : null;
     setBusy(true);
     setDone(null);
     setErrors([]);
-    let activeId = "";
+    setUploaded(0);
+    setPhotoTotal(ordered.length);
     try {
-      let token = resumeRef.current?.key === key ? resumeRef.current.token : "";
-      let nextIndex = resumeRef.current?.key === key ? resumeRef.current.nextIndex : 0;
-      let startedFolders: { label: string; name: string; url: string }[] = [];
-      if (!token) {
-        setStatus("Opening the Drive folders");
-        setProgress(8);
-        const start = await fetch("/api/upload/start", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sku: selected.sku,
-            title: title.trim(),
-            price: String(vinted),
-            size,
-            gender,
-            condition,
-            conditionNote: flaws,
-            category,
-            platforms: Object.entries(platforms).filter(([, on]) => on).map(([name]) => name),
-            botNote,
-            photoCount: ordered.length,
-            photoRoles: ordered.map((photo) => photo.role),
-            rowNumber: selected.rowNumber,
-            item: selected.item,
-          }),
-        });
-        const started = await readJson(start);
-        if (!start.ok) throw new Error(started.error || "Could not start the upload.");
-        token = String(started.token || "");
-        if (!token) throw new Error("Could not start the upload.");
-        startedFolders = (started.folders as { label: string; name: string; url: string }[]) || [];
-        nextIndex = 0;
-        resumeRef.current = { token, key, nextIndex: 0 };
-      } else if (nextIndex > 0 && nextIndex < ordered.length) {
-        setStatus("Sending the remaining photos");
-      }
-      for (let index = nextIndex; index < ordered.length; index += 1) {
-        const photo = ordered[index];
-        activeId = photo.id;
-        markPhoto(photo.id, "uploading");
-        setStatus(`Uploading ${String(index + 1).padStart(2, "0")}.jpg`);
-        setProgress(10 + Math.round((index / ordered.length) * 80));
-        const sent = await sendPreparedPhoto({ token, index: index + 1, blob: photo.blob });
-        token = sent.token;
-        markPhoto(photo.id, "done");
-        resumeRef.current = { token, key, nextIndex: index + 1 };
-      }
-      setStatus("Writing details");
-      setProgress(92);
-      const finish = await fetch("/api/upload/finish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+      const result = await runUpload({
+        listing: {
+          sku: selected.sku,
+          title: title.trim(),
+          price: String(vinted),
+          size,
+          gender,
+          condition,
+          conditionNote: flaws,
+          category,
+          platforms: Object.entries(platforms).filter(([, on]) => on).map(([name]) => name),
+          botNote,
+          rowNumber: selected.rowNumber,
+          item: selected.item,
+        },
+        photos: ordered.map((photo) => ({ id: photo.id, blob: photo.blob, role: photo.role })),
+        resume: previous,
+        onProgress: (progress) => {
+          setStatus(progress.message);
+          setUploaded(progress.uploaded);
+          setPhotoTotal(progress.total);
+          if (progress.photoId && progress.photoState) markPhoto(progress.photoId, progress.photoState, progress.photoState === "error" ? progress.message : "");
+        },
       });
-      const finished = await readJson(finish);
-      if (!finish.ok) throw new Error(finished.error || "Could not finish the upload.");
       resumeRef.current = null;
-      setProgress(100);
-      setStatus("");
-      const folders = (finished.folders as { label: string; name: string; url: string }[]) || startedFolders;
-      setDone({ demo: Boolean(finished.demo), folders });
-      toast.push(finished.demo ? "Sample send. Nothing was written to Drive." : "Photos are in Drive.");
+      setStatus(result.demo ? "Sample send" : `${result.uploaded} of ${result.total} uploaded`);
+      setDone(result);
+      toast.push(result.demo ? "Sample send. Nothing was written to Drive." : "Photos are in Drive.");
     } catch (err) {
+      const failed = err instanceof UploadFailed ? err : null;
       const message = err instanceof Error ? err.message : "Upload failed.";
       const withKeep = /still selected/i.test(message) ? message : `${message} Your photos are still selected.`;
-      if (activeId) markPhoto(activeId, "error", withKeep);
+      if (failed) resumeRef.current = { key, resume: failed.resume };
+      if (failed?.photoId) markPhoto(failed.photoId, "error", withKeep);
       setErrors([withKeep]);
       setStatus("");
-      setProgress(0);
+      setUploaded(0);
       toast.push(withKeep, "bad");
     } finally {
       setBusy(false);
@@ -260,7 +221,8 @@ export function UploadView() {
     photos.forEach((photo) => URL.revokeObjectURL(photo.url));
     setPhotos([]);
     setDone(null);
-    setProgress(0);
+    setUploaded(0);
+    setPhotoTotal(0);
     setPrice("");
     setFlaws("");
     setErrors([]);
@@ -276,6 +238,7 @@ export function UploadView() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Step 1 · Pair</p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight">Photo upload</h1>
           <p className="mt-1 text-sm text-muted">Vinted and Depop are on. eBay stays off until you turn it back on. Sold pairs and pairs still in transit are hidden.</p>
+          <BuildLabel className="mt-2 text-xs text-muted" />
           <div className="mt-5">
             <Field label="Pair">
               <button type="button" onClick={() => setOpenPicker((value) => !value)} className={`${inputClass} flex items-center justify-between text-left`}>
@@ -373,10 +336,15 @@ export function UploadView() {
           </ul>
         ) : null}
         <div className="lift rounded-[22px] border border-line bg-surface p-3">
-          {busy || progress > 0 ? (
+          {busy || uploaded > 0 ? (
             <div className="mb-3">
-              <div className="mb-1 flex justify-between text-xs text-muted"><span>{status || "Done"}</span><span className="num">{progress}%</span></div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="h-full bg-accent" style={{ width: `${progress}%` }} /></div>
+              <div className="mb-1 flex justify-between gap-3 text-xs text-muted">
+                <span data-testid="upload-status" aria-live="polite">{status || (photoTotal ? `${uploaded} of ${photoTotal} uploaded` : "Sending")}</span>
+                <span data-testid="upload-progress" className="num shrink-0">{photoTotal ? `${uploaded}/${photoTotal}` : ""}</span>
+              </div>
+              <div className={`h-1.5 overflow-hidden rounded-full bg-surface-2 ${busy && uploaded === 0 ? "animate-pulse" : ""}`}>
+                <div className="h-full bg-accent" style={{ width: `${photoTotal ? Math.round((uploaded / photoTotal) * 100) : 0}%` }} />
+              </div>
             </div>
           ) : null}
           <div className="flex gap-2">
@@ -385,15 +353,18 @@ export function UploadView() {
           </div>
         </div>
         {done ? (
-          <section className="lift rounded-[22px] border border-line bg-surface p-5">
-            <h2 className="font-semibold">{done.demo ? "Sample send" : "In Drive"}</h2>
-            <p className="mt-1 text-sm text-muted">{done.demo ? "Google Drive is not configured, so nothing was uploaded." : "details.json and details.txt are in each folder. The Posted folder was not touched."}</p>
-            <ul className="mt-3 space-y-2 text-sm">
+          <section data-testid="upload-success" className="lift rounded-[22px] border border-line bg-surface p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{done.demo ? "Sample" : "In Drive"}</p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight">{done.uploaded} of {done.total} uploaded</h2>
+            <p className="mt-1 text-sm text-muted">{done.demo ? "Google Drive is not configured, so nothing was written. The same steps run when Drive is connected." : "details.json and details.txt are in each folder. The Posted folder was not touched."}</p>
+            <ul className="mt-4 space-y-3 text-sm">
               {done.folders.map((folder) => (
-                <li key={folder.label}>
-                  <span className="text-muted">{folder.label}</span>
+                <li key={`${folder.label}-${folder.name}`} className="rounded-xl border border-line px-3 py-3">
+                  <span className="text-xs text-muted">{folder.label}</span>
                   <div className="font-medium">{folder.name}</div>
-                  {folder.url ? <a className="text-accent" href={folder.url} target="_blank" rel="noreferrer">Open folder</a> : null}
+                  {folder.url ? (
+                    <a className="mt-1 inline-block text-accent" href={folder.url} target="_blank" rel="noreferrer">Open in Drive</a>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -425,7 +396,7 @@ export function UploadView() {
         </label>
         <div className="mt-3 rounded-xl border border-line bg-bg p-3">
           <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Shot guide</div>
-          <p className="mt-1 text-xs leading-5 text-muted">Optional. Send whatever you already have. Outsole, insole, and size label are useful at the end of the set, and they never hold a send back.</p>
+          <p className="mt-1 text-xs leading-5 text-muted">Photos upload in the order below. 01.jpg is the lead shot. Move the size tag to the end if you want it last. Nothing is reordered when you send.</p>
           <ul className="mt-3 space-y-2">
             {["Outsole", "Insole", "Size label"].map((label) => {
               const have = !missing.includes(label);

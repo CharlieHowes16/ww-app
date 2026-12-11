@@ -6,12 +6,11 @@ import type { Pair, Sale } from "@/lib/books";
 import { isActionableAttention } from "@/lib/books";
 import { formatDay, formatDayYear, formatWeekday } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
-import { periodSnapshot, type PeriodId } from "@/lib/performance";
+import { allTimeNetProfit, periodSnapshot, type PeriodId } from "@/lib/performance";
 import { roiBuckets } from "@/lib/pricing";
 import { useBooks } from "../books-context";
 import { RoiChart, TrendChart } from "../charts";
 import { PairDrawer } from "../drawer";
-import { Icon } from "../icons";
 import { RoiCalculator } from "../roi";
 import { TodoList } from "../todo-list";
 import { Bone, cn, roiTone, StatusPill } from "../ui";
@@ -42,6 +41,7 @@ export function HomeView() {
 
   const books = data.books;
   const snapshot = periodSnapshot(books, period);
+  const allTime = allTimeNetProfit(books);
   const week = books.thisWeek;
   const pct = week.budget > 0 ? Math.min(100, (week.spend / week.budget) * 100) : 0;
   const over = week.spend > week.budget;
@@ -51,21 +51,6 @@ export function HomeView() {
 
   return (
     <Frame>
-      <Link
-        href="/buy-check"
-        className="lift flex min-h-[52px] items-center justify-between gap-3 rounded-full border border-line bg-surface py-1.5 pr-4 pl-1.5 md:max-w-[420px]"
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-bg">
-            <Icon name="check" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold tracking-tight">Buy Check</span>
-            <span className="block truncate text-[11px] text-muted">Listing ROI before you buy</span>
-          </span>
-        </span>
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent">80%+</span>
-      </Link>
       <section className="hero-panel relative overflow-hidden rounded-[24px] px-5 py-5 md:px-7 md:py-7">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(280px,440px)_minmax(0,1fr)]">
           <div>
@@ -117,22 +102,19 @@ export function HomeView() {
       <section className="rounded-[22px] border border-line bg-surface px-4 py-4 md:px-5 md:py-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Estimated profit</h2>
-            <div className={`num mt-2 text-[32px] leading-none font-semibold tracking-tight ${snapshot.tradingProfit < 0 ? "text-bad" : "text-ink"}`}>
-              {formatGbp(snapshot.tradingProfit)}
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">All-time profit</h2>
+            <div className={`num mt-2 text-[32px] leading-none font-semibold tracking-tight ${allTime.profit < 0 ? "text-bad" : "text-ink"}`}>
+              {formatGbp(allTime.profit)}
             </div>
           </div>
           <p className="max-w-[180px] text-right text-xs leading-5 text-muted">
-            {snapshot.nonStockExpenses > 0
-              ? `${formatGbp(snapshot.nonStockExpenses)} of expenses taken off`
-              : "No expenses in this period"}
+            {allTime.expenses > 0
+              ? `${formatGbp(allTime.expenses)} of expenses taken off`
+              : "No expenses on the books"}
           </p>
         </div>
-        <p className="mt-3 text-sm leading-6 text-soft">Revenue, minus what the sold pairs cost, minus every other expense.</p>
-        <p className="num mt-1 text-xs text-muted">{formatGbp(snapshot.tiedUp)} tied up in unsold stock, not counted</p>
-        {snapshot.startupExcluded > 0 ? (
-          <p className="mt-1 text-xs text-muted">{startupNote(snapshot.startupExcluded)}</p>
-        ) : null}
+        <p className="mt-3 text-sm leading-6 text-soft">Profit from every pair that sold, minus every expense, including startup.</p>
+        <p className="num mt-1 text-xs text-muted">{formatGbp(allTime.tiedUp)} tied up in unsold stock, not counted</p>
       </section>
 
       <TodoList />
@@ -305,10 +287,6 @@ export function HomeView() {
         </Card>
         <Card className="xl:col-span-2" title="Buy ROI" detail="Type a cost. Sale prices update immediately.">
           <RoiCalculator />
-          <Link href="/buy-check" className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-bg px-3 text-sm">
-            <span className="font-medium">Check a Vinted listing</span>
-            <span className="text-xs text-muted">Buy Check</span>
-          </Link>
           <div className="mt-5 border-t border-line pt-4">
             <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">ROI spread</div>
             <RoiChart buckets={roiBuckets(books.pairs.filter((pair) => pair.statusClass !== "sold" && pair.statusClass !== "pending" && pair.statusClass !== "other").map((pair) => pair.estimatedRoi))} />
@@ -326,11 +304,6 @@ export function HomeView() {
 function signedGbp(value: number): string {
   if (value > 0) return `+${formatGbp(value)}`;
   return formatGbp(value);
-}
-
-function startupNote(amount: number): string {
-  const whole = Math.abs(amount - Math.round(amount)) < 0.001;
-  return `Excludes ${formatGbp(amount, !whole)} startup cost`;
 }
 
 function PeriodSwitch({ period, onChange, className }: { period: PeriodId; onChange: (id: PeriodId) => void; className?: string }) {

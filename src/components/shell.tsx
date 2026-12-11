@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { formatWeekday } from "@/lib/dates";
+import { BuildLabel } from "./app-update";
 import { Icon } from "./icons";
 import { Mark, Wordmark } from "./mark";
 import { useBooks } from "./books-context";
@@ -132,6 +133,7 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
           ))}
         </nav>
         <div className="border-t border-line p-3">
+          <BuildLabel className="nav-label px-2.5 pb-2 text-[11px] text-muted" />
           <button
             type="button"
             onClick={toggleSidebar}
@@ -228,6 +230,7 @@ export function Shell({ children, initialCollapsed }: { children: React.ReactNod
                 </span>
               </Link>
             ))}
+            <BuildLabel className="px-3 pt-3 text-[11px] text-muted" />
           </div>
         </div>
       ) : null}

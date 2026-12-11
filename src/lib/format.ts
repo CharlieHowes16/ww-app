@@ -43,7 +43,7 @@ export function formatGbp(n: number | null | undefined, digits = true): string {
   const abs = digits
     ? gbpFormat.format(Math.abs(value))
     : new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(Math.abs(value));
-  return `${value < 0 ? "−" : ""}£${abs}`;
+  return `${value < 0 ? "-" : ""}£${abs}`;
 }
 
 export function formatGbpSheet(n: number | null | undefined): string {

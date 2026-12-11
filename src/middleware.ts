@@ -4,7 +4,9 @@ import { openSession, readCookie } from "@/lib/session";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/api/auth/login" || pathname === "/api/auth/status") return NextResponse.next();
+  if (pathname === "/api/auth/login" || pathname === "/api/auth/status" || pathname === "/api/version") {
+    return NextResponse.next();
+  }
 
   const config = readConfig();
   const token = readCookie(request.headers.get("cookie"));

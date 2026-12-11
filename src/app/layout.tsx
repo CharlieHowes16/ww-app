@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
+import { AppUpdate } from "@/components/app-update";
 import { ServiceWorker } from "@/components/sw";
 import { ToastProvider } from "@/components/toast";
 import "./globals.css";
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ToastProvider>
           {children}
           <ServiceWorker />
+          <AppUpdate />
         </ToastProvider>
       </body>
     </html>

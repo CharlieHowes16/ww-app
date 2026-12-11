@@ -34,6 +34,7 @@ export async function POST(request: Request) {
       condition: String(value.condition),
       platforms: value.platforms as string[],
       photoCount: Number(value.photoCount),
+      clientId: String(body.clientId || ""),
       details: {
         sku: String(value.sku),
         title: String(value.title),

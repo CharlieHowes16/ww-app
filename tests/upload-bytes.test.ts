@@ -161,4 +161,38 @@ describe("direct Drive upload", () => {
     expect(fallback).toEqual({ token: "server-token", via: "server" });
     expect(fallbackCalls).toContain("/api/upload/photo");
   });
+
+  it("falls back when the Drive PUT never finishes", async () => {
+    const blob = new Blob([Uint8Array.from([0xff, 0xd8, 0xff, 0xd9, ...new Uint8Array(200)])], { type: "image/jpeg" });
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = (input, init) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/api/upload/session")) {
+        return Promise.resolve(Response.json({
+          token: "live-token",
+          sessions: [{ folderId: "folder-1", label: "Vinted", name: "01.jpg", url: "https://upload.example/session", fileId: "", done: false }],
+        }));
+      }
+      if (url === "https://upload.example/session") {
+        return new Promise((_resolve, reject) => {
+          const fail = () => reject(new Error("aborted"));
+          if (init?.signal?.aborted) fail();
+          init?.signal?.addEventListener("abort", fail, { once: true });
+        });
+      }
+      if (url.endsWith("/api/upload/photo")) return Promise.resolve(Response.json({ token: "server-token" }));
+      return Promise.resolve(Response.json({ error: "unexpected" }, { status: 500 }));
+    };
+    const sent = await sendPreparedPhoto({
+      token: "live-token",
+      index: 1,
+      blob,
+      fetchImpl,
+      deadlines: { put: 40, session: 1000, photo: 1000 },
+    });
+    expect(sent).toEqual({ token: "server-token", via: "server" });
+    expect(calls.filter((url) => url === "https://upload.example/session")).toHaveLength(1);
+    expect(calls).toContain("/api/upload/photo");
+  });
 });

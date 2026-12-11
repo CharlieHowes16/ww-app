@@ -190,16 +190,20 @@ describe("Drive uploads", () => {
     details: { sku: "1018", title: "Court shoe" },
   };
 
-  it("looks up each destination once, then reuses that for the next pair", async () => {
+  it("looks up only the new folder name, once per destination", async () => {
     await startUpload(base);
     expect(filesGet).toHaveBeenCalledTimes(2);
     expect(filesList).toHaveBeenCalledTimes(2);
     const creates = filesCreate.mock.calls.length;
     expect(creates).toBe(4);
 
+    const firstQuery = String(filesList.mock.calls[0]?.[0].q);
+    expect(firstQuery).toContain("name contains");
+    expect(firstQuery).toContain("Court shoe");
     await startUpload({ ...base, sku: "1019", title: "Other court", details: { sku: "1019", title: "Other court" } });
     expect(filesGet).toHaveBeenCalledTimes(2);
-    expect(filesList).toHaveBeenCalledTimes(2);
+    expect(filesList).toHaveBeenCalledTimes(4);
+    expect(String(filesList.mock.calls[2]?.[0].q)).toContain("Other court");
     expect(filesCreate).toHaveBeenCalledTimes(creates + 4);
     expect(constructed.auth).toBe(1);
     expect(constructed.drive).toBe(1);

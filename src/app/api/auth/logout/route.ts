@@ -1,5 +1,5 @@
-import { clearSessionCookie } from "@/lib/session";
+import { clearSessionCookie, requestIsSecure } from "@/lib/session";
 
-export async function POST() {
-  return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie() } });
+export async function POST(request: Request) {
+  return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie(requestIsSecure(request)) } });
 }
