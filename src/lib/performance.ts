@@ -49,6 +49,23 @@ export function estimatedProfitAfterExpenses(revenue: number, soldCost: number, 
   return moneyRound(revenue - soldCost - nonStockExpenses);
 }
 
+/**
+ * All-time profit from pairs that sold, after every non-stock expense.
+ * Startup, subscriptions, postage, and supplies are included. A Stock-category
+ * row is left out so a shoe purchase is not deducted twice. Unsold pairs are not deducted.
+ */
+export function allTimeNetProfit(books: BooksPayload): { profit: number; expenses: number; tiedUp: number } {
+  const expenses = sumField(
+    books.expenses.filter((row) => isNonStockExpense(row)),
+    "cost",
+  );
+  return {
+    profit: estimatedProfitAfterExpenses(books.totals.revenue, books.totals.costOfGoods, expenses),
+    expenses,
+    tiedUp: tiedUpCost(books.pairs),
+  };
+}
+
 function operatingExpenses(rows: Expense[], start?: string, end?: string): { deducted: number; startupExcluded: number } {
   const matched = rows.filter((row) => {
     if (!isNonStockExpense(row)) return false;

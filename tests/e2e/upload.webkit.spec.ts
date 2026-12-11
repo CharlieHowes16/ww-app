@@ -32,6 +32,19 @@ async function fillPair(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Good", exact: true }).click();
 }
 
+test("home shows all-time profit and no Buy Check card", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "All-time profit" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Estimated profit" })).toHaveCount(0);
+  await expect(main.getByText("Buy Check")).toHaveCount(0);
+  await expect(main.getByText(/minus every expense, including startup/)).toBeVisible();
+  const profit = main.locator("section").filter({ has: page.getByRole("heading", { name: "All-time profit" }) });
+  await expect(profit.locator(".num").first()).toHaveText(/^-?£[\d,]+(\.\d{2})?$/);
+  await page.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("link", { name: /Buy Check/ })).toBeVisible();
+});
+
 test("sends six photos in order on mobile WebKit and shows the Drive result", async ({ page }) => {
   await fillPair(page);
   await page.locator("input[type=file]").setInputFiles(jpegFiles(6));

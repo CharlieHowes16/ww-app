@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPayload, budgetForSales, isNonStockExpense, isStartupCost, type TabGrid } from "@/lib/books";
-import { estimatedProfitAfterExpenses, periodSnapshot } from "@/lib/performance";
+import { formatGbp } from "@/lib/format";
+import { allTimeNetProfit, estimatedProfitAfterExpenses, periodSnapshot } from "@/lib/performance";
 import { priceAction } from "@/lib/price-drop";
 
 const TODAY = "2026-11-30";
@@ -158,6 +159,16 @@ describe("estimated profit", () => {
     expect(week.startupExcluded).toBe(20);
     expect(week.nonStockExpenses).toBe(12);
     expect(week.tradingProfit).toBe(48);
+
+    const net = allTimeNetProfit(books);
+    expect(net.expenses).toBe(400);
+    expect(net.profit).toBe(180 - 70 - 400);
+    expect(net.profit).toBe(-290);
+    expect(net.tiedUp).toBe(25);
+    expect(formatGbp(net.profit)).toBe("-£290.00");
+    expect(formatGbp(-161.4)).toBe("-£161.40");
+    expect(formatGbp(-161.4).startsWith("£")).toBe(false);
+    expect(formatGbp(40)).toBe("£40.00");
   });
 });
 
