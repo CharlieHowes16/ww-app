@@ -36,7 +36,7 @@ const MORE = [
   { href: "/buy-check", label: "Buy Check", icon: "check" as const, detail: "ROI before you buy on Vinted" },
   { href: "/notes", label: "Notes", icon: "notes" as const, detail: "The full list behind the Home to-do" },
   { href: "/sales", label: "Sales", icon: "sales" as const, detail: "What sold, and the profit" },
-  { href: "/purchases", label: "Purchases", icon: "purchases" as const, detail: "Cost, estimate, seller" },
+  { href: "/purchases", label: "Purchases", icon: "purchases" as const, detail: "Cost, margin, seller" },
   { href: "/budget", label: "Budget", icon: "budget" as const, detail: "Sunday to Saturday" },
   { href: "/expenses", label: "Expenses", icon: "expenses" as const, detail: "Everything that is not stock" },
   { href: "/books", label: "Books", icon: "books" as const, detail: "Every tab in the sheet" },

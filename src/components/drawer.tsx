@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { unlistedHoldingLabel, type Pair } from "@/lib/books";
 import { formatDayYear } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
+import { displayedMargin } from "@/lib/margin";
 import { Icon } from "./icons";
 import { AttentionPill, DaysListed, roiTone, StatusPill } from "./ui";
 import { useToast } from "./toast";
@@ -29,6 +30,8 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
   useEffect(() => setMounted(true), []);
   if (!pair || !mounted) return null;
   const holding = unlistedHoldingLabel(pair.statusClass, pair.daysUnlisted);
+  const margin = displayedMargin(pair);
+  const sold = margin.kind === "actual";
 
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-end md:items-stretch">
@@ -54,21 +57,14 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">
-          <SplitBar cost={pair.cost} sale={pair.estimatedSale} />
+          <SplitBar cost={pair.cost} sale={margin.sale} title={margin.barTitle} saleLabel={margin.barSaleLabel} />
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Metric label="Buy cost" value={formatGbp(pair.cost)} />
-            <Metric label="Estimated sale" value={formatGbp(pair.estimatedSale)} />
-            <Metric label="Estimated profit" value={formatGbp(pair.estimatedProfit)} tone={pair.estimatedProfit != null && pair.estimatedProfit < 0 ? "text-bad" : "text-ink"} />
-            <Metric label="Estimated ROI" value={formatPct(pair.estimatedRoi)} tone={roiTone(pair.estimatedRoi)} />
+            <Metric label={margin.saleTitle} value={formatGbp(margin.sale)} />
+            <Metric label={margin.profitTitle} value={formatGbp(margin.profit)} tone={margin.profit != null && margin.profit < 0 ? "text-bad" : "text-ink"} />
+            <Metric label={margin.roiTitle} value={formatPct(margin.roi)} tone={roiTone(margin.roi)} />
+            {sold ? <Metric label="Sold on" value={pair.actualPlatform || "—"} plain /> : null}
           </div>
-          {pair.statusClass === "sold" ? (
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <Metric label="Actual sale" value={formatGbp(pair.actualRevenue)} />
-              <Metric label="Actual profit" value={formatGbp(pair.actualProfit)} />
-              <Metric label="Actual ROI" value={formatPct(pair.actualRoi)} tone={roiTone(pair.actualRoi)} />
-              <Metric label="Sold on" value={pair.actualPlatform || "—"} plain />
-            </div>
-          ) : null}
           <dl className="mt-6 divide-y divide-line border-y border-line">
             <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
               <dt className="text-muted">Days listed</dt>
@@ -128,14 +124,14 @@ export function PairDrawer({ pair, onClose }: { pair: Pair | null; onClose: () =
   );
 }
 
-function SplitBar({ cost, sale }: { cost: number | null; sale: number | null }) {
+function SplitBar({ cost, sale, title, saleLabel }: { cost: number | null; sale: number | null; title: string; saleLabel: string }) {
   const max = Math.max(cost || 0, sale || 0, 1);
   return (
     <div className="rounded-xl border border-line bg-bg px-3 py-3">
-      <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Cost against estimated sale</div>
+      <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">{title}</div>
       <div className="mt-3 space-y-2">
         <Bar label="Buy cost" value={cost} width={((cost || 0) / max) * 100} fill="bg-ink" />
-        <Bar label="Est. sale" value={sale} width={((sale || 0) / max) * 100} fill="bg-accent" />
+        <Bar label={saleLabel} value={sale} width={((sale || 0) / max) * 100} fill="bg-accent" />
       </div>
     </div>
   );
