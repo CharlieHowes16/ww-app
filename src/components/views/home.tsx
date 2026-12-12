@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Pair, Sale } from "@/lib/books";
 import { isActionableAttention } from "@/lib/books";
 import { formatDay, formatDayYear, formatWeekday } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
-import { allTimeNetProfit, periodSnapshot, type PeriodId } from "@/lib/performance";
+import { horizontalSwipe } from "@/lib/gesture";
+import { allTimeNetProfit, periodOffsetLimit, periodSnapshot, type PeriodId, type PeriodSnapshot } from "@/lib/performance";
 import { roiBuckets } from "@/lib/pricing";
 import { useBooks } from "../books-context";
 import { RoiChart, TrendChart } from "../charts";
 import { PairDrawer } from "../drawer";
+import { Icon } from "../icons";
 import { RoiCalculator } from "../roi";
 import { TodoList } from "../todo-list";
 import { Bone, cn, roiTone, StatusPill } from "../ui";
@@ -24,7 +26,14 @@ const PERIODS: { id: PeriodId; label: string }[] = [
 export function HomeView() {
   const { data, loading, error, refresh } = useBooks();
   const [period, setPeriod] = useState<PeriodId>("all");
+  const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<Pair | null>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+
+  function choosePeriod(id: PeriodId) {
+    setPeriod(id);
+    setOffset(0);
+  }
 
   if (error && !data) {
     return (
@@ -40,7 +49,17 @@ export function HomeView() {
   if (!data || (loading && !data.books)) return <HomeSkeleton />;
 
   const books = data.books;
-  const snapshot = periodSnapshot(books, period);
+  const limit = period === "all" ? 0 : periodOffsetLimit(books, period);
+  const shown = Math.min(limit, Math.max(0, offset));
+  const snapshot = periodSnapshot(books, period, shown);
+  const canStep = period === "week" || period === "month";
+
+  function earlier() {
+    setOffset((current) => Math.min(limit, Math.max(0, current) + 1));
+  }
+  function later() {
+    setOffset((current) => Math.max(0, Math.min(limit, current) - 1));
+  }
   const allTime = allTimeNetProfit(books);
   const week = books.thisWeek;
   const pct = week.budget > 0 ? Math.min(100, (week.spend / week.budget) * 100) : 0;
@@ -51,13 +70,37 @@ export function HomeView() {
 
   return (
     <Frame>
-      <section className="hero-panel relative overflow-hidden rounded-[24px] px-5 py-5 md:px-7 md:py-7">
+      <section
+        className={`hero-panel relative overflow-hidden rounded-[24px] px-5 py-5 md:px-7 md:py-7 ${canStep ? "touch-pan-y" : ""}`}
+        onPointerDown={(event) => {
+          if (!canStep || event.pointerType === "mouse") return;
+          if ((event.target as HTMLElement).closest("button, a, input, select")) return;
+          swipe.current = { x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={(event) => {
+          if (!swipe.current) return;
+          const move = horizontalSwipe(event.clientX - swipe.current.x, event.clientY - swipe.current.y);
+          swipe.current = null;
+          if (move === "prev" && shown < limit) earlier();
+          if (move === "next" && shown > 0) later();
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
+      >
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(280px,440px)_minmax(0,1fr)]">
           <div>
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--hero-muted)]">Revenue</div>
-              <div className="mt-1 text-sm text-[var(--hero-muted)]">{snapshot.caption}</div>
-              <PeriodSwitch period={period} onChange={setPeriod} className="mt-4 hidden w-full lg:flex" />
+              <PeriodHeading
+                snapshot={snapshot}
+                period={period}
+                canBack={shown < limit}
+                canForward={shown > 0}
+                onBack={earlier}
+                onForward={later}
+              />
+              <PeriodSwitch period={period} onChange={choosePeriod} className="mt-4 hidden w-full lg:flex" />
             </div>
             <div aria-live="polite">
               <div className="num mt-4 text-[36px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px] md:text-[48px]">
@@ -88,13 +131,17 @@ export function HomeView() {
                 snapshot.undated > 0
                   ? "Those sales have no date, so there is nothing to plot yet."
                   : period === "week"
-                    ? "No sales this week."
+                    ? snapshot.title === "This week"
+                      ? "No sales this week."
+                      : `No sales in ${snapshot.caption}.`
                     : period === "month"
-                      ? "No sales this month."
+                      ? snapshot.title === "This month"
+                        ? "No sales this month."
+                        : `No sales in ${snapshot.caption}.`
                       : "No sales to chart yet."
               }
             />
-            <PeriodSwitch period={period} onChange={setPeriod} className="mt-4 flex lg:hidden" />
+            <PeriodSwitch period={period} onChange={choosePeriod} className="mt-4 flex lg:hidden" />
           </div>
         </div>
       </section>
@@ -298,6 +345,49 @@ export function HomeView() {
       <PairDrawer pair={open} onClose={() => setOpen(null)} />
       <p className="sr-only">{formatWeekday(books.today)}</p>
     </Frame>
+  );
+}
+
+function PeriodHeading({
+  snapshot,
+  period,
+  canBack,
+  canForward,
+  onBack,
+  onForward,
+}: {
+  snapshot: PeriodSnapshot;
+  period: PeriodId;
+  canBack: boolean;
+  canForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
+}) {
+  const stepped = period === "week" || period === "month";
+  const noun = period === "month" ? "month" : "week";
+  return (
+    <div className="mt-1 flex items-center gap-1" aria-live="polite">
+      {stepped ? <StepButton label={`Previous ${noun}`} disabled={!canBack} onClick={onBack} direction="back" /> : null}
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-medium leading-tight tracking-tight text-[var(--hero-ink)]">{snapshot.caption}</div>
+        {stepped && snapshot.title ? <div className="mt-0.5 text-[11px] text-[var(--hero-muted)]">{snapshot.title}</div> : null}
+      </div>
+      {stepped ? <StepButton label={`Next ${noun}`} disabled={!canForward} onClick={onForward} direction="forward" /> : null}
+    </div>
+  );
+}
+
+function StepButton({ label, disabled, onClick, direction }: { label: string; disabled: boolean; onClick: () => void; direction: "back" | "forward" }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--hero-muted)] transition hover:bg-white/10 hover:text-[var(--hero-ink)] disabled:pointer-events-none disabled:opacity-30"
+    >
+      <Icon name="chevron" className={`h-4 w-4 ${direction === "back" ? "rotate-180" : ""}`} />
+    </button>
   );
 }
 

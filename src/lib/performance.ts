@@ -1,5 +1,16 @@
 import { isNonStockExpense, isStartupCost, type BooksPayload, type Expense, type Pair, type Sale, type WeekPoint } from "./books";
-import { addIsoDays, formatDay, inSpan, weekStartSunday } from "./dates";
+import {
+  addIsoDays,
+  calendarMonthWindow,
+  daysBetween,
+  formatDay,
+  formatMonthLabel,
+  formatWeekRange,
+  inSpan,
+  monthWeekRanges,
+  shiftMonth,
+  weekStartMonday,
+} from "./dates";
 import { moneyRound, ratioRound, sumField } from "./format";
 
 export type PeriodId = "week" | "month" | "all";
@@ -89,7 +100,34 @@ function tiedUpCost(pairs: Pair[], start?: string, end?: string): number {
   return sumField(matched, "cost");
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** How far back Week or Month can step. Zero means the current period is the only one. */
+export function periodOffsetLimit(books: Pick<BooksPayload, "today" | "sales">, id: PeriodId): number {
+  if (id === "all") return 0;
+  const first = books.sales.map((sale) => sale.date).filter(Boolean).sort()[0] || books.today;
+  if (id === "week") {
+    const start = weekStartMonday(first);
+    const current = weekStartMonday(books.today);
+    if (start >= current) return 0;
+    return Math.round(daysBetween(start, current) / 7);
+  }
+  let offset = 0;
+  let cursor = calendarMonthWindow(books.today).start;
+  const limit = calendarMonthWindow(first).start;
+  while (cursor > limit && offset < 600) {
+    cursor = shiftMonth(cursor, -1).start;
+    offset += 1;
+  }
+  return offset;
+}
+
+function boundedOffset(books: BooksPayload, id: PeriodId, offset: number): number {
+  if (id === "all") return 0;
+  const limit = periodOffsetLimit(books, id);
+  if (!Number.isFinite(offset)) return 0;
+  return Math.min(limit, Math.max(0, Math.trunc(offset)));
+}
 
 function metrics(sales: Sale[], expenses: number) {
   const revenue = sumField(sales, "revenue");
@@ -155,32 +193,38 @@ function allTimePoints(weeks: WeekPoint[]): TrendPoint[] {
 
 function monthPoints(sales: Sale[], start: string, end: string): TrendPoint[] {
   const dated = sales.filter((sale) => sale.date);
-  const days = saleDayPoints(dated);
-  if (days.length <= 8) return days;
-  const points: TrendPoint[] = [];
-  let cursor = weekStartSunday(start);
-  let guard = 0;
-  while (cursor <= end && guard < 8) {
-    const weekEnd = addIsoDays(cursor, 6);
-    const from = cursor < start ? start : cursor;
-    const to = weekEnd > end ? end : weekEnd;
-    const rows = dated.filter((sale) => inSpan(sale.date, from, to));
-    points.push(bucket(rows, from, formatDay(from)));
-    cursor = addIsoDays(cursor, 7);
-    guard += 1;
-  }
-  return points;
+  return monthWeekRanges(start, end).map((range) =>
+    bucket(
+      dated.filter((sale) => inSpan(sale.date, range.start, range.end)),
+      range.start,
+      range.label,
+    ),
+  );
 }
 
-export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapshot {
+function weekTitle(start: string, today: string): string {
+  const current = weekStartMonday(today);
+  if (start === current) return "This week";
+  if (start === addIsoDays(current, -7)) return "Last week";
+  return "";
+}
+
+function monthTitle(start: string, today: string): string {
+  if (start === calendarMonthWindow(today).start) return "This month";
+  if (start === shiftMonth(today, -1).start) return "Last month";
+  return "";
+}
+
+export function periodSnapshot(books: BooksPayload, id: PeriodId, offset = 0): PeriodSnapshot {
+  const step = boundedOffset(books, id, offset);
   if (id === "week") {
-    const start = books.thisWeek.start;
-    const end = books.thisWeek.end;
+    const start = addIsoDays(weekStartMonday(books.today), -7 * step);
+    const end = addIsoDays(start, 6);
     const current = books.sales.filter((sale) => inSpan(sale.date, start, end));
     const previous = books.sales.filter((sale) => inSpan(sale.date, addIsoDays(start, -7), addIsoDays(end, -7)));
-    const currentMetrics = metrics(current, books.thisWeek.expenses);
-    const previousMetrics = metrics(previous, 0);
     const operating = operatingExpenses(books.expenses, start, end);
+    const currentMetrics = metrics(current, moneyRound(operating.deducted + operating.startupExcluded));
+    const previousMetrics = metrics(previous, 0);
     const points = WEEKDAYS.map((label, index) => {
       const day = addIsoDays(start, index);
       return bucket(
@@ -191,12 +235,12 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
     });
     return {
       id,
-      title: "This week",
-      caption: `${formatDay(start)} – ${formatDay(end)}`,
+      title: weekTitle(start, books.today),
+      caption: formatWeekRange(start, end, books.today),
       ...currentMetrics,
       deltaRevenue: moneyRound(currentMetrics.revenue - previousMetrics.revenue),
       deltaProfit: moneyRound(currentMetrics.profit - previousMetrics.profit),
-      compareLabel: "vs last week",
+      compareLabel: step === 0 ? "vs last week" : "vs the week before",
       points,
       undated: current.filter((sale) => !sale.date).length,
       nonStockExpenses: operating.deducted,
@@ -207,26 +251,26 @@ export function periodSnapshot(books: BooksPayload, id: PeriodId): PeriodSnapsho
   }
 
   if (id === "month") {
-    const start = books.thisMonth.start;
-    const end = books.thisMonth.end;
-    const current = books.sales.filter((sale) => inSpan(sale.date, start, end));
-    const index = books.months.findIndex((month) => month.start === start);
-    const prev = index > 0 ? books.months[index - 1] : null;
-    const currentMetrics = metrics(current, books.thisMonth.expenses);
-    const operating = operatingExpenses(books.expenses, start, end);
+    const window = shiftMonth(books.today, -step);
+    const current = books.sales.filter((sale) => inSpan(sale.date, window.start, window.end));
+    const prevWindow = shiftMonth(window.start, -1);
+    const previous = books.sales.filter((sale) => inSpan(sale.date, prevWindow.start, prevWindow.end));
+    const operating = operatingExpenses(books.expenses, window.start, window.end);
+    const currentMetrics = metrics(current, moneyRound(operating.deducted + operating.startupExcluded));
+    const previousMetrics = metrics(previous, 0);
     return {
       id,
-      title: "This month",
-      caption: `${formatDay(start)} – ${formatDay(end)}`,
+      title: monthTitle(window.start, books.today),
+      caption: formatMonthLabel(window.start),
       ...currentMetrics,
-      deltaRevenue: prev ? moneyRound(currentMetrics.revenue - prev.revenue) : null,
-      deltaProfit: prev ? moneyRound(currentMetrics.profit - prev.profit) : null,
-      compareLabel: "vs last month",
-      points: monthPoints(current, start, end),
+      deltaRevenue: moneyRound(currentMetrics.revenue - previousMetrics.revenue),
+      deltaProfit: moneyRound(currentMetrics.profit - previousMetrics.profit),
+      compareLabel: step === 0 ? "vs last month" : "vs the month before",
+      points: monthPoints(current, window.start, window.end),
       undated: current.filter((sale) => !sale.date).length,
       nonStockExpenses: operating.deducted,
       startupExcluded: operating.startupExcluded,
-      tiedUp: tiedUpCost(books.pairs, start, end),
+      tiedUp: tiedUpCost(books.pairs, window.start, window.end),
       tradingProfit: estimatedProfitAfterExpenses(currentMetrics.revenue, currentMetrics.cost, operating.deducted),
     };
   }

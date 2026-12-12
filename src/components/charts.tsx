@@ -314,17 +314,10 @@ export function TrendChart({ points, empty }: { points: TrendPoint[]; empty: str
   const [active, setActive] = useState<number | null>(initial);
   useEffect(() => setActive(initial), [initial]);
 
-  if (!points.length || !signal) {
+  if (!points.length || (!signal && points.length > 8)) {
     return (
       <div className="flex h-[168px] flex-col items-center justify-center rounded-2xl border border-[var(--hero-line)] bg-white/[0.03] px-4 text-center">
         <p className="text-sm text-[var(--hero-muted)]">{empty}</p>
-        {points.length > 1 && points.length <= 8 ? (
-          <div className="mt-4 grid w-full text-[10px] uppercase tracking-[0.12em] text-[var(--hero-faint)]" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
-            {points.map((point) => (
-              <span key={point.key} className="text-center">{point.label}</span>
-            ))}
-          </div>
-        ) : null}
       </div>
     );
   }
@@ -333,6 +326,7 @@ export function TrendChart({ points, empty }: { points: TrendPoint[]; empty: str
   const dense = points.length > 14;
   return (
     <div>
+      {!signal ? <p className="mb-2 text-center text-sm text-[var(--hero-muted)]">{empty}</p> : null}
       <div className="relative">
         {dense ? (
           <AreaTrend points={points} active={active} setActive={setActive} gradientId={gradientId} />
@@ -343,7 +337,7 @@ export function TrendChart({ points, empty }: { points: TrendPoint[]; empty: str
       <ChartLabels points={points} active={active} onPick={setActive} />
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-[0.14em] text-[var(--hero-faint)]">
+          <div className="text-[11px] tracking-[0.04em] text-[var(--hero-faint)]">
             {selected ? selected.label : "Trend"}
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
@@ -384,7 +378,7 @@ function ChartLabels({
               key={point.key}
               type="button"
               onClick={() => onPick(index)}
-              className={`truncate px-0.5 text-center ${index === active ? "text-[var(--hero-ink)]" : ""}`}
+              className={`whitespace-nowrap px-0.5 text-center leading-tight ${index === active ? "text-[var(--hero-ink)]" : ""}`}
             >
               {point.label}
             </button>

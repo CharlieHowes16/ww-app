@@ -30,11 +30,76 @@ export function daysBetween(start: string, end: string): number {
   return Math.round(ms / 86400000);
 }
 
-/** Sunday is the first day of a Wearwhile week. Saturday closes it. */
+/** Sunday is the first day of a Wearwhile spending week. Saturday closes it. */
 export function weekStartSunday(iso: string): string {
   const dt = parseIso(iso);
   const delta = dt.getUTCDay();
   return addIsoDays(iso, -delta);
+}
+
+/** Monday opens a revenue week. Sunday, through midnight, closes it. */
+export function weekStartMonday(iso: string): string {
+  const day = parseIso(iso).getUTCDay();
+  const delta = day === 0 ? 6 : day - 1;
+  return addIsoDays(iso, -delta);
+}
+
+/** Calendar month containing iso. The bookkeeping month is monthWindow, 12th to 11th. */
+export function calendarMonthWindow(iso: string): { start: string; end: string } {
+  const dt = parseIso(iso);
+  const year = dt.getUTCFullYear();
+  const month = dt.getUTCMonth();
+  const start = `${year}-${pad2(month + 1)}-01`;
+  const end = new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+  return { start, end };
+}
+
+/** Move by whole calendar months. Day-of-month overflow lands on that month's first day. */
+export function shiftMonth(iso: string, delta: number): { start: string; end: string } {
+  const dt = parseIso(calendarMonthWindow(iso).start);
+  dt.setUTCMonth(dt.getUTCMonth() + delta);
+  return calendarMonthWindow(dt.toISOString().slice(0, 10));
+}
+
+/** `7–13 Dec`, `30 Nov–6 Dec`, or a single `1 Nov`. */
+export function formatSpan(start: string, end: string): string {
+  if (!start) return "";
+  if (!end || start === end) return formatDay(start);
+  const a = parseIso(start);
+  const b = parseIso(end);
+  const sameMonth = a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+  if (sameMonth) return `${a.getUTCDate()}\u2013${formatDay(end)}`;
+  return `${formatDay(start)}\u2013${formatDay(end)}`;
+}
+
+/** Week range. Adds a year when the week leaves the current year, or both years when it crosses 1 Jan. */
+export function formatWeekRange(start: string, end: string, today: string): string {
+  const startYear = Number(start.slice(0, 4));
+  const endYear = Number(end.slice(0, 4));
+  if (startYear !== endYear) return `${formatDayYear(start)}\u2013${formatDayYear(end)}`;
+  const span = formatSpan(start, end);
+  if (startYear !== Number(today.slice(0, 4))) return `${span} ${startYear}`;
+  return span;
+}
+
+export function formatMonthLabel(iso: string): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(parseIso(iso));
+}
+
+/** Monday–Sunday weeks clipped to a calendar month, so December can read 1–6 Dec, 7–13 Dec, … */
+export function monthWeekRanges(start: string, end: string): { start: string; end: string; label: string }[] {
+  const ranges: { start: string; end: string; label: string }[] = [];
+  let cursor = start;
+  let guard = 0;
+  while (cursor && end && cursor <= end && guard < 8) {
+    const weekEnd = addIsoDays(weekStartMonday(cursor), 6);
+    const to = weekEnd > end ? end : weekEnd;
+    ranges.push({ start: cursor, end: to, label: formatSpan(cursor, to) });
+    cursor = addIsoDays(to, 1);
+    guard += 1;
+  }
+  return ranges;
 }
 
 export function monthWindow(iso: string): { start: string; end: string } {
