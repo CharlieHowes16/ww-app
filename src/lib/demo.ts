@@ -1,4 +1,4 @@
-import { addIsoDays, weekStartSunday } from "./dates";
+import { addIsoDays, weekStartMonday, weekStartSunday } from "./dates";
 import { applyIllustratedSheets, buildPayload, type BooksPayload, type TabGrid, type Tabs } from "./books";
 import { emptyNote, type Note } from "./notes";
 
@@ -27,7 +27,8 @@ type Seed = {
 };
 
 /**
- * Fictional catalogue. Offsets are days from the Sunday that starts the current week.
+ * Fictional catalogue. Offsets are days from the Sunday on or before today, so the
+ * sample dates stay put. The budget week itself runs Monday to Sunday.
  * None of these pairs, sellers, or amounts are from WW Bookkeeping.
  */
 const SEEDS: Seed[] = [
@@ -164,8 +165,10 @@ export function demoTabs(today: string): Tabs {
   );
 
   const spendingRows: unknown[][] = [];
+  const budgetWeek = weekStartMonday(today);
   for (let offset = -42; offset <= 0; offset += 7) {
-    spendingRows.push([at(offset), at(offset + 6), 250]);
+    const start = addIsoDays(budgetWeek, offset);
+    spendingRows.push([start, addIsoDays(start, 6), 250]);
   }
   const spending = grid(["WEEK START", "WEEK END", "SPEND GOAL"], spendingRows);
 

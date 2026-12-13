@@ -1,4 +1,4 @@
-import { addIsoDays, asIso, daysBetween, formatUk, inSpan, inclusiveDays, monthWindow, weekStartSunday } from "./dates";
+import { addIsoDays, asIso, daysBetween, formatUk, inSpan, inclusiveDays, monthWindow, weekStartMonday } from "./dates";
 import {
   asNumber,
   asRatio,
@@ -754,8 +754,8 @@ function presentSheet(name: string, display: string[][] | undefined): SheetView 
 
 function enumerateWeeks(firstIso: string, lastIso: string): string[] {
   const weeks: string[] = [];
-  let cursor = weekStartSunday(firstIso);
-  const last = weekStartSunday(lastIso);
+  let cursor = weekStartMonday(firstIso);
+  const last = weekStartMonday(lastIso);
   let guard = 0;
   while (cursor <= last && guard < 120) {
     weeks.push(cursor);
@@ -1049,7 +1049,7 @@ export function buildPayload(
   };
 
   const weeks = enumerateWeeks(firstDate, today).map(weekSlice);
-  const currentStart = weekStartSunday(today);
+  const currentStart = weekStartMonday(today);
   let current = weeks.find((week) => week.start === currentStart);
   if (!current) {
     current = weekSlice(currentStart);
@@ -1106,7 +1106,7 @@ export function buildPayload(
   return {
     today,
     warnings: warnings.filter((item, index, list) => item && list.indexOf(item) === index),
-    rule: { base, bonus, every, week: "Sunday to Saturday", month: "12th to the 11th" },
+    rule: { base, bonus, every, week: "Monday 00:00 to Sunday 23:59 UK time", month: "12th to the 11th" },
     totals: {
       revenue,
       costOfGoods,

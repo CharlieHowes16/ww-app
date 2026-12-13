@@ -1,6 +1,6 @@
 # Wearwhile
 
-A private web app for the Wearwhile books. It reads WW Bookkeeping, shows the Sunday–Saturday stock budget, and sends listing photos to the same Drive folders the bots already use.
+A private web app for the Wearwhile books. It reads WW Bookkeeping, shows the Monday–Sunday stock budget, and sends listing photos to the same Drive folders the bots already use.
 
 It is a normal website, so there is no Google Apps Script bar and no Apps Script sandbox. Install it on a Windows taskbar or a phone home screen and it opens like an app.
 
@@ -40,14 +40,14 @@ npm run build
 
 ## What you get
 
-- **Home.** Revenue and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Profit there is revenue minus the cost of the pairs that sold, before expenses. Under it, estimated profit takes off every non-stock expense and leaves unsold shoes out. The to-do list is on Home. Stock and needs-attention follow, including price-drop and 30-day dead-stock flags. The Sunday–Saturday stock budget (£250, plus £50 for every 5 all-time sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
+- **Home.** Revenue and profit sit at the top, with a Week / Month / All time switch, margin, ROI, sales count, and a trend chart. Profit there is revenue minus the cost of the pairs that sold, before expenses. Under it, estimated profit takes off every non-stock expense and leaves unsold shoes out. The to-do list is on Home. Stock and needs-attention follow, including price-drop and 30-day dead-stock flags. The Monday–Sunday stock budget (£250, plus £50 for every 5 all-time sales) sits further down. A buy calculator: type a cost and see the sale price for 80% and 100% ROI.
 - **Stock.** Filter, search, and sort, including highest estimated ROI, highest estimated profit, and longest listed. Click a pair for the full detail drawer.
 - **At home.** Pairs physically in the house: not listed, live, and sold but not yet dispatched. Pending buys and completed sales stay out. Time in hand starts at delivery or collection. A not-listed pair that has been home for more than 2 days is marked “Over 2 days — needs photos”. A sold pair still here after the sale date is marked “Sold > 24h — ship now”.
 - **To-do.** On Home, open items can be added, ticked off, edited, and deleted. Done items sit underneath. The same notes are on the Notes page, with categories and pins. Live mode stores them on a `Notes` tab in WW Bookkeeping. Demo mode keeps them in the browser.
 - **Upload.** Pick an on-hand pair, type the Vinted price, and the Depop price appears at 10% below, rounded to the nearest pound. Vinted and Depop start on. eBay starts off. The shot guide (outsole, insole, size label) is optional. A send goes through with whatever photos are ready, as long as there is at least one. Authenticity shots can be dragged or stepped to the end of the set.
 - **Sales, Purchases, Budget, Expenses, Books.** The rest of the sheet, searchable, with the same drawer on sales and purchases.
 
-Weeks run Sunday to Saturday and start fresh every Sunday. Months in the books run from the 12th to the 11th, same as Cashflow.
+Budget weeks run Monday 00:00 to Sunday 23:59, UK time, and start fresh every Monday. A purchase on Sunday counts in the week that ends that night. Months in the books run from the 12th to the 11th, same as Cashflow.
 
 A Not Listed pair is “unlisted for X days” only from its received date (delivery / in hand). If that date is missing, the pair says “Ready to shoot” instead of counting from the purchase date. Pending pairs stay out of Needs attention.
 

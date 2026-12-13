@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { BooksPayload, Pair, Purchase } from "@/lib/books";
-import { formatDayYear, formatUk } from "@/lib/dates";
+import { formatBudgetReset, formatDayYear, formatUk } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { isActualLoss, marginLabels, purchaseMargin } from "@/lib/margin";
 import { useBooks } from "../books-context";
@@ -179,13 +179,16 @@ export function BudgetView() {
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-5 md:px-8 md:py-8">
       <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
         <h1 className="text-[26px] font-semibold tracking-tight">Weekly stock budget</h1>
-        <p className="mt-1 max-w-xl text-sm text-muted">Sunday to Saturday, starting fresh each Sunday. £{data.books.rule.base} to start, plus £{data.books.rule.bonus} for every {data.books.rule.every} all-time sales. It does not reset with the week. Spending stops at £0. The month in the books runs from the 12th to the 11th.</p>
+        <p className="mt-1 max-w-xl text-sm text-muted">Monday 00:00 to Sunday 23:59, UK time. £{data.books.rule.base} to start, plus £{data.books.rule.bonus} for every {data.books.rule.every} all-time sales. The bonus does not reset with the week. Spending stops at £0. The month in the books runs from the 12th to the 11th.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
           <Stat label="This week" value={`${formatDayYear(week.start).replace(/\s\d{4}$/, "")} – ${formatDayYear(week.end)}`} />
           <Stat label="Spent" value={formatGbp(week.spend)} />
           <Stat label="Budget" value={formatGbp(week.budget)} />
           <Stat label="Left" value={week.left < 0 ? "£0" : formatGbp(week.left)} />
         </div>
+        <p className="mt-3 text-sm text-soft">
+          {week.daysLeft} {week.daysLeft === 1 ? "day" : "days"} left. {formatBudgetReset(week.end)}.
+        </p>
         {week.left < 0 ? <p className="mt-3 text-sm text-bad">Hard stop. Over by {formatGbp(-week.left)}.</p> : null}
         <p className="mt-3 text-xs text-muted">
           Budget is {formatGbp(week.base, false)} plus {formatGbp(week.bonusEach, false)} for every {week.every} all-time sales. This week uses <span className="num">{week.tierSales}</span>.

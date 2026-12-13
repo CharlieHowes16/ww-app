@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AT_HOME_FILTERS, atHomeFacts, buildPayload, budgetForSales, classifyStatus, daysInHandLabel, daysSinceReceived, isActionableAttention, resolveDaysListed, STOCK_FILTERS, unlistedHoldingLabel } from "@/lib/books";
-import { addIsoDays, monthWindow, serialToIso, weekStartSunday } from "@/lib/dates";
+import { addIsoDays, formatBudgetReset, londonToday, monthWindow, serialToIso, weekStartMonday } from "@/lib/dates";
 import { demoBooks, demoTabs } from "@/lib/demo";
 import { periodSnapshot } from "@/lib/performance";
 import { friendlyGoogleError } from "@/lib/errors";
@@ -30,13 +30,14 @@ import {
 const TODAY = "2026-11-30";
 
 describe("budget weeks and months", () => {
-  it("starts the week on Sunday and the month on the 12th", () => {
-    expect(weekStartSunday("2026-11-30")).toBe("2026-11-29");
-    expect(weekStartSunday("2026-11-29")).toBe("2026-11-29");
-    expect(weekStartSunday("2026-12-05")).toBe("2026-11-29");
-    expect(weekStartSunday("2026-12-06")).toBe("2026-12-06");
-    expect(weekStartSunday("2027-01-01")).toBe("2026-12-27");
-    expect(weekStartSunday("2026-11-26")).toBe("2026-11-22");
+  it("opens the budget week on Monday and closes it on Sunday, UK time", () => {
+    expect(weekStartMonday("2026-12-07")).toBe("2026-12-07");
+    expect(weekStartMonday("2026-12-13")).toBe("2026-12-07");
+    expect(weekStartMonday("2026-12-14")).toBe("2026-12-14");
+    expect(weekStartMonday("2026-11-30")).toBe("2026-11-30");
+    expect(weekStartMonday("2026-11-29")).toBe("2026-11-23");
+    expect(weekStartMonday("2027-01-03")).toBe("2026-12-28");
+    expect(formatBudgetReset("2026-12-13")).toBe("Resets Monday 14 Dec 2026, 00:00 UK time");
     expect(monthWindow("2026-11-30")).toEqual({ start: "2026-11-12", end: "2026-12-11" });
     expect(monthWindow("2026-11-11")).toEqual({ start: "2026-10-12", end: "2026-11-11" });
     expect(monthWindow("2026-01-05")).toEqual({ start: "2025-12-12", end: "2026-01-11" });
@@ -124,17 +125,19 @@ describe("estimated profit, ROI, and days listed", () => {
   it("joins purchase estimates onto unsold pairs", () => {
     const books = demoBooks(TODAY);
     expect(books.warnings).toEqual([]);
-    expect(books.rule.week).toBe("Sunday to Saturday");
-    expect(books.thisWeek.start).toBe("2026-11-29");
-    expect(books.thisWeek.end).toBe("2026-12-05");
-    expect(books.thisWeek.sales).toBe(2);
-    expect(books.thisWeek.spend).toBe(155);
+    expect(books.rule.week).toBe("Monday 00:00 to Sunday 23:59 UK time");
+    expect(books.thisWeek.start).toBe("2026-11-30");
+    expect(books.thisWeek.end).toBe("2026-12-06");
+    expect(books.thisWeek.sales).toBe(1);
+    expect(books.thisWeek.spend).toBe(113);
     expect(books.thisWeek.tierSales).toBe(books.totals.salesCount);
     expect(books.thisWeek.budget).toBe(budgetForSales(books.thisWeek.tierSales, 250, 50, 5).budget);
     expect(books.thisWeek.budget).toBe(350);
-    expect(books.thisWeek.left).toBe(195);
+    expect(books.thisWeek.left).toBe(237);
     expect(books.thisWeek.toward).toBe(books.thisWeek.tierSales % 5);
-    expect(books.thisWeek.daysLeft).toBe(6);
+    expect(books.thisWeek.daysLeft).toBe(7);
+    expect(books.weeks.every((week) => new Date(`${week.start}T00:00:00Z`).getUTCDay() === 1)).toBe(true);
+    expect(books.weeks.every((week) => new Date(`${week.end}T00:00:00Z`).getUTCDay() === 0)).toBe(true);
     expect(books.totals.estimatedProfit).toBe(448);
     expect(books.totals.estimatedCount).toBe(14);
     expect(books.totals.unsoldCount).toBe(15);
@@ -150,9 +153,12 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(quay?.needsAttention).toBe(true);
     expect(books.slowMovers[0]?.sku).toBe("1017");
 
-    const bonusWeek = books.weeks.find((week) => week.sales === 5);
-    expect(bonusWeek?.tierSales).toBeGreaterThanOrEqual(bonusWeek?.sales || 0);
-    expect(bonusWeek?.budget).toBe(budgetForSales(bonusWeek?.tierSales || 0, 250, 50, 5).budget);
+    const bonusWeek = books.weeks.find((week) => week.start === "2026-11-23");
+    expect(bonusWeek?.end).toBe("2026-11-29");
+    expect(bonusWeek?.sales).toBe(1);
+    expect(bonusWeek?.tierSales).toBe(10);
+    expect(bonusWeek?.budget).toBe(350);
+    expect(budgetForSales(bonusWeek?.sales || 0, 250, 50, 5).budget).toBe(250);
     expect(bonusWeek?.left).toBe(moneyRound((bonusWeek?.budget || 0) - (bonusWeek?.spend || 0)));
 
     const kept = buildPayload(
@@ -382,35 +388,55 @@ describe("estimated profit, ROI, and days listed", () => {
     expect(bySku["5006"]?.attentionReason).toBe("Unlisted for 14 days");
   });
 
-  it("puts Saturday spend in the previous week and Sunday spend in the new week", () => {
-    const books = buildPayload(
-      {
-        Purchases: {
-          values: [
-            ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
-            ["2026-11-28", "Sat Court", 10, "1"],
-            ["2026-11-29", "Sun Court", 20, "2"],
-            ["2026-12-05", "End Court", 5, "3"],
-            ["2026-12-06", "Next Court", 7, "4"],
-          ],
-          display: [
-            ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
-            ["28/11/2026", "Sat Court", "£10.00", "1"],
-            ["29/11/2026", "Sun Court", "£20.00", "2"],
-            ["05/12/2026", "End Court", "£5.00", "3"],
-            ["06/12/2026", "Next Court", "£7.00", "4"],
-          ],
-        },
+  it("keeps a Sunday-evening purchase in the week that ends that Sunday, and rolls the budget over at Monday 00:00 London", () => {
+    const purchases = {
+      Purchases: {
+        values: [
+          ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
+          ["2026-12-12", "Sat Court", 10, "1"],
+          ["2026-12-13", "Sun Court", 40, "2"],
+          ["2026-12-14", "Mon Court", 15, "3"],
+        ],
+        display: [
+          ["DATE", "PRODUCT", "TOTAL COST", "SKU"],
+          ["12/12/2026", "Sat Court", "£10.00", "1"],
+          ["13/12/2026", "Sun Court", "£40.00", "2"],
+          ["14/12/2026", "Mon Court", "£15.00", "3"],
+        ],
       },
-      { today: TODAY },
-    );
-    expect(books.thisWeek.start).toBe("2026-11-29");
-    expect(books.thisWeek.end).toBe("2026-12-05");
-    expect(books.thisWeek.spend).toBe(25);
-    expect(books.thisWeek.purchases).toBe(2);
-    const previous = books.weeks.find((week) => week.start === "2026-11-22");
-    expect(previous?.spend).toBe(10);
-    expect(books.weeks.some((week) => week.start === "2026-11-26")).toBe(false);
+    };
+
+    const sundayEvening = new Date("2026-12-13T23:59:00+00:00");
+    const mondayMidnight = new Date("2026-12-14T00:00:00+00:00");
+    expect(londonToday(sundayEvening)).toBe("2026-12-13");
+    expect(londonToday(mondayMidnight)).toBe("2026-12-14");
+
+    const closing = buildPayload(purchases, { today: londonToday(sundayEvening), budgetBase: 250, budgetBonus: 50, budgetEvery: 5 });
+    expect(closing.thisWeek.start).toBe("2026-12-07");
+    expect(closing.thisWeek.end).toBe("2026-12-13");
+    expect(closing.thisWeek.spend).toBe(50);
+    expect(closing.thisWeek.purchases).toBe(2);
+    expect(closing.thisWeek.daysLeft).toBe(1);
+    expect(closing.thisWeek.budget).toBe(250);
+    expect(formatBudgetReset(closing.thisWeek.end)).toBe("Resets Monday 14 Dec 2026, 00:00 UK time");
+    expect(closing.weeks.some((week) => week.start === "2026-12-13")).toBe(false);
+
+    const opened = buildPayload(purchases, { today: londonToday(mondayMidnight), budgetBase: 250, budgetBonus: 50, budgetEvery: 5 });
+    expect(opened.thisWeek.start).toBe("2026-12-14");
+    expect(opened.thisWeek.end).toBe("2026-12-20");
+    expect(opened.thisWeek.spend).toBe(15);
+    expect(opened.thisWeek.purchases).toBe(1);
+    expect(opened.thisWeek.daysLeft).toBe(7);
+    const closed = opened.weeks.find((week) => week.start === "2026-12-07");
+    expect(closed?.end).toBe("2026-12-13");
+    expect(closed?.spend).toBe(50);
+
+    const sundayEveningBst = new Date("2026-06-14T22:59:00.000Z");
+    const mondayMidnightBst = new Date("2026-06-15T00:00:00+01:00");
+    expect(londonToday(sundayEveningBst)).toBe("2026-06-14");
+    expect(londonToday(mondayMidnightBst)).toBe("2026-06-15");
+    expect(weekStartMonday(londonToday(sundayEveningBst))).toBe("2026-06-08");
+    expect(weekStartMonday(londonToday(mondayMidnightBst))).toBe("2026-06-15");
   });
 
   it("puts the buy calculator and Depop rounding on whole pounds", () => {
@@ -777,7 +803,7 @@ describe("notes and errors", () => {
 
   it("builds a demo week that is never in the future", () => {
     const future = demoBooks("2026-11-26");
-    expect(future.thisWeek.sales).toBe(2);
+    expect(future.thisWeek.sales).toBe(1);
     expect(future.pairs.every((pair) => !pair.saleDate || pair.saleDate <= "2026-11-26")).toBe(true);
     expect(addIsoDays("2026-11-26", 6)).toBe("2026-12-02");
     expect(demoTabs("2026-11-30")["Inventory Tracker"]?.display.length).toBeGreaterThan(10);
