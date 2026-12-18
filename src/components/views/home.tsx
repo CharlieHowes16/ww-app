@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import type { Pair, Sale } from "@/lib/books";
 import { isActionableAttention } from "@/lib/books";
-import { formatDay, formatDayYear, formatWeekday } from "@/lib/dates";
+import { formatBudgetReset, formatDay, formatDayYear, formatWeekday } from "@/lib/dates";
 import { formatGbp, formatPct } from "@/lib/format";
 import { horizontalSwipe } from "@/lib/gesture";
 import { allTimeNetProfit, periodOffsetLimit, periodSnapshot, type PeriodId, type PeriodSnapshot } from "@/lib/performance";
@@ -264,10 +264,11 @@ export function HomeView() {
       <section className="lift rounded-[22px] border border-line bg-surface p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Spending · Sun–Sat</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Spending · Mon–Sun</div>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">
               {formatDay(week.start)} – {formatDayYear(week.end)}
             </h2>
+            <p className="mt-1 text-xs text-muted">{formatBudgetReset(week.end)}</p>
           </div>
           <div className="flex items-center gap-2">
             <span className={`rounded-full px-3 py-1 text-xs font-medium ${over ? "bg-bad-soft text-bad" : "bg-surface-2 text-soft"}`}>

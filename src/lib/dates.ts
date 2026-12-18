@@ -1,4 +1,4 @@
-/** Sunday-to-Saturday budget weeks, and the 12th-to-11th bookkeeping month. */
+/** Monday-to-Sunday weeks in Europe/London, and the 12th-to-11th bookkeeping month. */
 
 export function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -30,18 +30,33 @@ export function daysBetween(start: string, end: string): number {
   return Math.round(ms / 86400000);
 }
 
-/** Sunday is the first day of a Wearwhile spending week. Saturday closes it. */
+/**
+ * Sunday on or before this date.
+ * The sample catalogue is anchored here so preview dates stay put.
+ * Budget and revenue weeks use weekStartMonday.
+ */
 export function weekStartSunday(iso: string): string {
   const dt = parseIso(iso);
   const delta = dt.getUTCDay();
   return addIsoDays(iso, -delta);
 }
 
-/** Monday opens a revenue week. Sunday, through midnight, closes it. */
+/**
+ * Monday 00:00 Europe/London opens a Wearwhile week.
+ * Sunday 23:59 closes it. Pass a London calendar date from londonToday.
+ */
 export function weekStartMonday(iso: string): string {
   const day = parseIso(iso).getUTCDay();
   const delta = day === 0 ? 6 : day - 1;
   return addIsoDays(iso, -delta);
+}
+
+/** The next week opens the morning after weekEnd, at 00:00 UK time. */
+export function formatBudgetReset(weekEnd: string): string {
+  const next = addIsoDays(weekEnd, 1);
+  if (!next) return "";
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(parseIso(next));
+  return `Resets ${weekday} ${formatDayYear(next)}, 00:00 UK time`;
 }
 
 /** Calendar month containing iso. The bookkeeping month is monthWindow, 12th to 11th. */
