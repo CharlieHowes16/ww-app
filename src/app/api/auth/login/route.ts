@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Set WW_APP_PASSWORD to open the live books. You can preview the sample." }, { status: 400 });
   }
   if (!passwordReady(config)) {
-    return Response.json({ error: "Set WW_SESSION_SECRET as well as the password." }, { status: 500 });
+    return Response.json({ error: "Set WW_SESSION_SECRET as well as the PIN." }, { status: 500 });
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (!constantTimeEqual(password, config.password)) {
     const next = !current || current.reset <= now ? { count: 1, reset: now + 15 * 60 * 1000 } : { count: current.count + 1, reset: current.reset };
     attempts.set(ip, next);
-    return Response.json({ error: "That password does not match." }, { status: 401 });
+    return Response.json({ error: "That PIN does not match." }, { status: 401 });
   }
   attempts.delete(ip);
   const token = await sealSession(newOwnerSession(), config.sessionSecret);

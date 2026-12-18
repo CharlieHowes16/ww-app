@@ -4,7 +4,7 @@ A private web app for the Wearwhile books. It reads WW Bookkeeping, shows the Su
 
 It is a normal website, so there is no Google Apps Script bar and no Apps Script sandbox. Install it on a Windows taskbar or a phone home screen and it opens like an app.
 
-The GitHub repo is public. Spreadsheet IDs, folder IDs, the password, and the service-account key stay in environment variables. They are not in the code. If those variables are empty, the app runs on made-up pairs so you can look at it before Google is connected.
+The GitHub repo is public. Spreadsheet IDs, folder IDs, the PIN, and the service-account key stay in environment variables. They are not in the code. If those variables are empty, the app runs on made-up pairs so you can look at it before Google is connected.
 
 ![Home](docs/screenshots/desktop-home.png)
 
@@ -74,7 +74,7 @@ The spreadsheet ID is the long code between `/d/` and `/edit` in the sheet URL. 
 
 | Name | Value |
 | --- | --- |
-| `WW_APP_PASSWORD` | A password or PIN only you know |
+| `WW_APP_PASSWORD` | The 4-digit PIN |
 | `WW_SESSION_SECRET` | A long random string. Generate one with the command below |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` from the JSON key |
 | `GOOGLE_PRIVATE_KEY` | `private_key` from the JSON key, including the BEGIN and END lines |
@@ -90,7 +90,7 @@ On Vercel, paste the private key as one line with `\n` where the line breaks wer
 
 Optional, if you ever change the budget rule: `WW_WEEKLY_BASE_GBP` (250), `WW_BONUS_PER_FIVE_GBP` (50), `WW_BONUS_EVERY_N` (5). The weekly budget is `base + bonus × floor(all-time sales / every)`, so the defaults are £300 from 5 sales and £350 from 10. It does not use only the sales inside the current week.
 
-4. Deploy. Open the Vercel URL, sign in with the password, and press **Refresh** in the top bar. Home should show your figures, and the badge should say **Live**.
+4. Deploy. Open the Vercel URL, sign in with the PIN, and press **Refresh** in the top bar. Home should show your figures, and the badge should say **Live**.
 
 `.env.example` lists the same variables for a laptop. Copy it to `.env.local`. Do not commit `.env.local`.
 
@@ -148,4 +148,4 @@ Categories are App improvements, Sourcing, Operations, and General.
 - `src/app` — pages and API routes
 - `tests/core.test.ts` — budget, ROI, days listed, Depop rounding, folder names
 
-The password is checked on the server. A signed HTTP-only cookie is the session. The page never holds the Google key.
+The PIN is checked on the server. A signed HTTP-only cookie is the session. The page never holds the Google key.
